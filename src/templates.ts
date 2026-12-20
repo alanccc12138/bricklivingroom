@@ -167,6 +167,36 @@ function lamp(options: Record<string, unknown> = {}) {
   return result(b, 'lamp', String(options.name || 'Lamp'), 3, 3, 6)
 }
 
+function floorLamp(options: Record<string, unknown> = {}) {
+  const base = String(options.base || COLORS.brown)
+  const shade = String(options.shade || COLORS.cream)
+  const b = new Builder(base)
+  b.add('round_2x2', 0, 0, 0, base, 'floor')
+  for (const y of [1, 2, 3]) b.add('brick_1x1', 0, y, 0, COLORS.gold, 'free')
+  b.add('lamp_shade', 0, 4, 0, shade, 'surface')
+  return result(b, 'floor-lamp', String(options.name || 'Floor lamp'), 3, 3, 7)
+}
+
+function ottoman(options: Record<string, unknown> = {}) {
+  const color = String(options.color || COLORS.tan)
+  const top = String(options.top || COLORS.darkTan)
+  const b = new Builder(color)
+  b.fill(3, 3, 2, 'brick_1x2', color, 'floor')
+  b.fill(3, 3, 1, 'tile_2x2', top, 'surface', 2)
+  for (const [x, z] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) b.add('round_1x1', x, 0, z, COLORS.brown, 'floor')
+  return result(b, 'ottoman', String(options.name || 'Ottoman'), 3, 3, 4)
+}
+
+function mediaConsole(options: Record<string, unknown> = {}) {
+  const color = String(options.color || COLORS.darkBrown)
+  const accent = String(options.accent || COLORS.brown)
+  const b = new Builder(color)
+  b.fill(10, 2, 2, 'brick_2x2', color, 'floor')
+  b.fill(10, 2, 1, 'tile_2x4', accent, 'surface', 2)
+  for (const x of [-3, 0, 3]) b.add('tile_1x2', x, 2.33, -1.05, COLORS.gold, 'surface')
+  return result(b, 'media-console', String(options.name || 'Media console'), 10, 2, 4)
+}
+
 function plant(options: Record<string, unknown> = {}) {
   const pot = String(options.pot || COLORS.olive)
   const leaf = String(options.leaf || COLORS.green)
@@ -297,6 +327,9 @@ export const ELEMENT_TEMPLATES: Record<ElementKind, (options?: Record<string, un
   curtain,
   rug,
   lamp,
+  'floor-lamp': floorLamp,
+  ottoman,
+  'media-console': mediaConsole,
   plant,
   television,
   'christmas-tree': christmasTree,
@@ -310,7 +343,7 @@ export const ELEMENT_TEMPLATES: Record<ElementKind, (options?: Record<string, un
   'photo-frame': photoFrame,
   clock,
   'wall-art': photoFrame,
-  piano: sideboard,
+  piano: mediaConsole,
   cabinet: sideboard,
   custom: sideboard,
 }

@@ -11,6 +11,7 @@
     "build": "tsc -p tsconfig.json && esbuild src/webgl.ts --bundle --format=esm --outfile=dist/webgl.js",
     "test": "npm run build && node --test test/*.test.mjs",
     "demo": "npm run build && node dist/examples/complex-living-room.js",
+    "photo-fixtures": "npm run build && node dist/examples/photo-sets.js",
     "mcp": "npm run build && node dist/src/mcp.js",
     "check": "tsc -p tsconfig.json --noEmit",
     "editor": "npm run build && node dist/src/editor.js"

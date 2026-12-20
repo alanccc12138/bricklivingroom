@@ -167,6 +167,18 @@ npm run demo
 
 The demo creates a complex room with seating, architecture, books, plants and Christmas decorations under `out/`.
 
+## Photo-set reconstruction fixtures
+
+Generate three deterministic review cases with one, three and five reference views.
+
+```bash
+npm run photo-fixtures
+```
+
+The command writes `out/photo-sets/` with `living-room-a`, `living-room-b` and `living-room-c`. Each case contains the reference PNGs, MCP reconstruction PNGs, both scene documents, a manifest and a report. The fixture agent talks to the MCP server through an in-memory transport and follows the same tool sequence a host Agent uses. The cases cover a modern family room, a Victorian reading room and a decorated Christmas room.
+
+The report includes a deterministic structural score based on element coverage, collision status and brick detail. These fixtures are a repeatable engineering gate for an 80-point target. Visual review remains the final acceptance step because the score does not replace a human comparison with real photographs.
+
 The test suite covers scene editing, collision rejection, intentional decorative overlap, room templates, SVG output, browser editor output and the bounded Agent loop.
 
 ## Schema

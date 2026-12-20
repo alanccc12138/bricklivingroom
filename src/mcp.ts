@@ -11,7 +11,7 @@ import { renderScenePng } from './renderer.js'
 import type { AxisRotation, ElementKind, RoomScene } from './types.js'
 
 const elementKinds = [
-  'sofa', 'armchair', 'coffee-table', 'side-table', 'bookcase', 'sideboard', 'fireplace', 'window', 'curtain', 'rug', 'lamp', 'plant', 'piano', 'television', 'cabinet', 'custom',
+  'sofa', 'armchair', 'coffee-table', 'side-table', 'bookcase', 'sideboard', 'fireplace', 'window', 'curtain', 'rug', 'lamp', 'floor-lamp', 'ottoman', 'media-console', 'plant', 'piano', 'television', 'cabinet', 'custom',
   'christmas-tree', 'wreath', 'lights', 'gifts', 'stocking', 'cushion', 'book', 'vase', 'photo-frame', 'clock', 'wall-art',
 ] as const
 
@@ -132,12 +132,13 @@ export function createLivingRoomMcp(engine: SceneEngine) {
     description: 'Render the current room so the agent can inspect composition and detail. Use isometric for general review and top for placement review.',
     inputSchema: {
       camera: z.enum(['isometric', 'top', 'front']).optional(),
+      fit: z.enum(['room', 'content']).optional(),
       width: z.number().int().min(320).max(1600).optional(),
       height: z.number().int().min(240).max(1200).optional(),
       showLabels: z.boolean().optional(),
     },
-  }, async ({ camera, width, height, showLabels }) => {
-    const png = await renderScenePng(engine.scene, { camera, width, height, showLabels })
+  }, async ({ camera, fit, width, height, showLabels }) => {
+    const png = await renderScenePng(engine.scene, { camera, fit, width, height, showLabels })
     return {
       content: [
         { type: 'image' as const, data: png.toString('base64'), mimeType: 'image/png' },

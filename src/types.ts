@@ -43,7 +43,7 @@ export interface Brick {
 export type ElementKind =
   | 'sofa' | 'armchair' | 'coffee-table' | 'side-table' | 'bookcase' | 'sideboard'
   | 'fireplace' | 'window' | 'curtain' | 'rug' | 'lamp' | 'plant' | 'piano'
-  | 'television' | 'cabinet' | 'custom' | 'christmas-tree' | 'wreath' | 'lights'
+  | 'floor-lamp' | 'ottoman' | 'media-console' | 'television' | 'cabinet' | 'custom' | 'christmas-tree' | 'wreath' | 'lights'
   | 'gifts' | 'stocking' | 'cushion' | 'book' | 'vase' | 'photo-frame' | 'clock'
   | 'wall-art'
 

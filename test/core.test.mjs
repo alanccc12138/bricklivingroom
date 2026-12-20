@@ -5,6 +5,7 @@ import { renderSceneSvg } from '../dist/src/renderer.js'
 import { editorHtml } from '../dist/src/editor.js'
 import { AgentSession } from '../dist/src/agent.js'
 import { listParts, PART_LIBRARY } from '../dist/src/catalog.js'
+import { listElementTemplates } from '../dist/src/templates.js'
 
 test('blank scene has an explicit editable hierarchy', () => {
   const engine = new SceneEngine()
@@ -76,6 +77,16 @@ test('part library is original, searchable and shape-aware', () => {
   assert.ok(listParts('wedge').some((part) => part.shape === 'wedge'))
   assert.ok(listParts('round').some((part) => part.shape === 'cylinder'))
   assert.ok(listParts('leaf').some((part) => part.shape === 'leaf'))
+})
+
+test('living-room furniture catalog includes high-signal seating and lighting elements', () => {
+  const ids = new Set(listElementTemplates().map((template) => template.id))
+  for (const id of ['floor-lamp', 'ottoman', 'media-console']) assert.ok(ids.has(id), id)
+  const engine = new SceneEngine()
+  assert.equal(engine.addElement('floor-lamp', { x: -10, z: 4 }).ok, true)
+  assert.equal(engine.addElement('ottoman', { x: 6, z: 6 }).ok, true)
+  assert.equal(engine.addElement('media-console', { x: 10, z: -8 }).ok, true)
+  assert.equal(engine.validate().ok, true)
 })
 
 test('agent loop is bounded and emits every round', async () => {
