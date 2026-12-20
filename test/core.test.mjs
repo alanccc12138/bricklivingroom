@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createBlankScene, SceneEngine } from '../dist/src/engine.js'
-import { renderSceneSvg } from '../dist/src/renderer.js'
+import { renderScenePng } from '../dist/src/renderer.js'
 import { editorHtml } from '../dist/src/editor.js'
 import { AgentSession } from '../dist/src/agent.js'
 import { listParts, PART_LIBRARY } from '../dist/src/catalog.js'
@@ -57,12 +57,11 @@ test('surface decorations and rugs are intentional overlap cases', () => {
   assert.equal(engine.validate().issues.some((issue) => issue.code === 'overlap' && issue.severity === 'error'), false)
 })
 
-test('renderer and editor deliver usable local artifacts', () => {
+test('renderer and editor deliver usable local artifacts', async () => {
   const engine = new SceneEngine()
   engine.addElement('plant', { x: 2, z: 2 })
-  const rendered = renderSceneSvg(engine.scene, { camera: 'top', width: 640, height: 480, showLabels: true })
-  assert.match(rendered.svg, /<svg/)
-  assert.match(rendered.svg, /Plant/)
+  const rendered = await renderScenePng(engine.scene, { camera: 'top', width: 640, height: 480, showLabels: true })
+  assert.ok(rendered.length > 1000)
   assert.match(editorHtml(), /Manual editor/)
   assert.match(editorHtml(), /Download JSON/)
   assert.match(editorHtml(), /Paint element/)

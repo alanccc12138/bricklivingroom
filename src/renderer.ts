@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { getPart } from './catalog.js'
 import { elementBounds, brickBounds } from './collision.js'
-import type { Brick, RenderOptions, RenderResult, RoomScene } from './types.js'
+import type { Brick, RenderOptions, RoomScene } from './types.js'
 
 function escapeXml(value: string) {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -27,6 +27,10 @@ function rect(x: number, y: number, w: number, h: number, fill: string, stroke =
 
 function ellipse(cx: number, cy: number, rx: number, ry: number, fill: string, stroke = '#4b4038', opacity = 1, strokeWidth = 0.7) {
   return '<ellipse cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" rx="' + Math.max(0, rx).toFixed(1) + '" ry="' + Math.max(0, ry).toFixed(1) + '" fill="' + escapeXml(fill) + '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '" opacity="' + opacity + '" />'
+}
+
+function circle(cx: number, cy: number, radius: number, fill: string, opacity = 0.66) {
+  return '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + radius.toFixed(1) + '" fill="' + escapeXml(fill) + '" opacity="' + opacity + '" />'
 }
 
 type Projection = (x: number, y: number, z: number) => [number, number]
@@ -152,10 +156,12 @@ function brickSvg(brick: Brick, context: CameraContext, options: RenderOptions) 
     const zRadiusPoint = context.project(centerX, bounds.maxY, bounds.maxZ)
     const rx = Math.max(1, Math.abs(xRadiusPoint[0] - top[0]))
     const ry = Math.max(1, Math.abs(zRadiusPoint[1] - top[1]))
-    if (context.camera === 'top') return ellipse(top[0], top[1], rx, ry, color, '#56483f', 1, 0.55)
+    const topShape = ellipse(top[0], top[1], rx, ry, color, '#56483f', 1, 0.55)
+    const stud = part.studded && options.showStuds ? circle(top[0], top[1], Math.max(0.8, Math.min(rx, ry) * 0.38), shade(color, 0.62)) : ''
+    if (context.camera === 'top') return topShape + stud
     if (context.camera === 'front') return rect(Math.min(p010[0], p110[0]), Math.min(p010[1], p000[1]), Math.abs(p110[0] - p010[0]), Math.abs(p000[1] - p010[1]), color, '#56483f', 1, 0.55)
     const side = polygon([p010, p110, p100, p000], shade(color, 0.78), '#4b4038', 1, 0.55)
-    return side + ellipse(top[0], top[1], rx, ry, shade(color, 1.08), '#4b4038', 1, 0.55)
+    return side + ellipse(top[0], top[1], rx, ry, shade(color, 1.08), '#4b4038', 1, 0.55) + stud
   }
   if (part.shape === 'cone') {
     const centerX = (bounds.minX + bounds.maxX) / 2
@@ -175,6 +181,9 @@ function brickSvg(brick: Brick, context: CameraContext, options: RenderOptions) 
   let output = polygon([p010, p110, p111, p011], shade(color, 1.1), '#4b4038', 1, 0.55)
   output += polygon([p010, p011, p001, p000], shade(color, 0.7), '#4b4038', 1, 0.55)
   output += polygon([p110, p111, p101, p100], shade(color, 0.84), '#4b4038', 1, 0.55)
+  // The z-facing face is essential for thin wall-mounted parts such as screens,
+  // frames and artwork. It also gives ordinary bricks a readable front face.
+  output += polygon([p001, p101, p111, p011], shade(color, 0.92), '#4b4038', 1, 0.55)
   if (part.studded && options.showStuds) {
     const partWidth = Math.max(1, Math.floor(bounds.maxX - bounds.minX))
     const partDepth = Math.max(1, Math.floor(bounds.maxZ - bounds.minZ))
@@ -225,13 +234,13 @@ function elementShadow(scene: RoomScene, context: CameraContext) {
   return output
 }
 
-export function renderSceneSvg(scene: RoomScene, options: RenderOptions = {}): RenderResult {
+function renderPreviewMarkup(scene: RoomScene, options: RenderOptions = {}) {
   const width = options.width || 1200
   const height = options.height || 800
   const camera = options.camera || 'isometric'
   const fit = options.fit || 'room'
   const context = makeCameraContext(scene, width, height, camera, fit)
-  const normalized = { ...options, camera }
+  const normalized = { showStuds: true, showShadows: true, ...options, camera }
   let output = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">'
   output += '<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4f2f8"/><stop offset="1" stop-color="#f8f4ee"/></linearGradient></defs>'
   output += rect(0, 0, width, height, options.background || 'url(#bg)', 'none', 1, 0)
@@ -259,10 +268,10 @@ export function renderSceneSvg(scene: RoomScene, options: RenderOptions = {}): R
   }
   output += '<text x="24" y="34" font-family="sans-serif" font-size="18" fill="#302820">' + escapeXml(scene.metadata.name) + '</text>'
   output += '</svg>'
-  return { svg: output, width, height }
+  return { markup: output, width, height }
 }
 
 export async function renderScenePng(scene: RoomScene, options: RenderOptions = {}) {
-  const rendered = renderSceneSvg(scene, options)
-  return sharp(Buffer.from(rendered.svg)).png().toBuffer()
+  const rendered = renderPreviewMarkup(scene, options)
+  return sharp(Buffer.from(rendered.markup)).png().toBuffer()
 }

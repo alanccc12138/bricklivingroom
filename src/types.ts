@@ -162,12 +162,6 @@ export interface RenderOptions {
   showStuds?: boolean
 }
 
-export interface RenderResult {
-  svg: string
-  width: number
-  height: number
-}
-
 export interface ToolResult {
   ok: boolean
   message: string

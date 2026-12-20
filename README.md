@@ -33,7 +33,7 @@ The core owns the following decisions.
 - Hard volume collisions
 - Floor, wall and lower-brick support relationships
 - Intentional rug and mounted-decoration overlap
-- Deterministic SVG rendering and PNG export
+- Deterministic PNG preview rendering
 - Undoable scene changes
 
 The model provider does not write scene JSON. It calls tools and receives the same validation and render information that a human editor sees.
@@ -60,7 +60,7 @@ The editor supports the operations needed for a normal build.
 - Undo changes
 - Download the canonical scene JSON
 
-The browser canvas uses a small Three.js renderer so the room reads as a LEGO-style model rather than a flat diagram. Bricks have rounded edges, plastic highlights, visible studs, soft shadows and orbit controls. Select an element directly in the 3D view, drag to orbit, and use the wheel to zoom. The isometric, top and front buttons change the WebGL camera as well as the export view. SVG and PNG rendering remain available for deterministic exports, tests and environments without WebGL.
+The browser canvas uses a Three.js renderer so the room reads as a LEGO-style model rather than a flat diagram. Bricks have rounded edges, plastic highlights, visible studs, soft shadows and orbit controls. Select an element directly in the 3D view, drag to orbit, and use the wheel to zoom. The isometric, top and front buttons change the WebGL camera. MCP and local review use the final PNG preview, while the WebGL canvas is the primary interactive quality view.
 
 ## Original part library
 
@@ -179,7 +179,7 @@ The command writes `out/photo-sets/` with `living-room-a`, `living-room-b` and `
 
 The report includes a deterministic structural score based on element coverage, collision status and brick detail. These fixtures are a repeatable engineering gate for an 80-point target. Visual review remains the final acceptance step because the score does not replace a human comparison with real photographs.
 
-The test suite covers scene editing, collision rejection, intentional decorative overlap, room templates, SVG output, browser editor output and the bounded Agent loop.
+The test suite covers scene editing, collision rejection, intentional decorative overlap, room templates, PNG output, browser editor output, MCP rendering and the bounded Agent loop.
 
 ## Schema
 

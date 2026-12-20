@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { SceneEngine, createBlankScene } from '../src/engine.js'
-import { renderScenePng, renderSceneSvg } from '../src/renderer.js'
+import { renderScenePng } from '../src/renderer.js'
 
 const engine = new SceneEngine(createBlankScene({ width: 36, depth: 28, height: 18 }))
 
@@ -37,7 +37,6 @@ add('lights', -4, -11, { rotation: 0 })
 
 await mkdir('out', { recursive: true })
 await writeFile('out/complex-living-room.scene.json', engine.save())
-await writeFile('out/complex-living-room.svg', renderSceneSvg(engine.scene, { width: 1400, height: 900, showLabels: false }).svg)
 await writeFile('out/complex-living-room.png', await renderScenePng(engine.scene, { width: 1400, height: 900 }))
 await writeFile('out/complex-living-room.top.png', await renderScenePng(engine.scene, { width: 1100, height: 850, camera: 'top' }))
 console.log(JSON.stringify(engine.summary(), null, 2))

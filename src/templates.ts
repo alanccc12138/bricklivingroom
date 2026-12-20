@@ -210,8 +210,10 @@ function television(options: Record<string, unknown> = {}) {
   const frame = String(options.frame || COLORS.charcoal)
   const screen = String(options.screen || COLORS.black)
   const b = new Builder(frame)
-  b.fill(8, 1, 1, 'panel_2x4', screen, 'wall', 3)
-  b.fill(10, 1, 1, 'plate_2x6', frame, 'wall', 6)
+  b.fill(10, 0.33, 1, 'screen_panel_2x4', screen, 'wall', 3)
+  for (const x of [-4.5, 4.5]) b.add('screen_frame_1x4', x, 3, 0, frame, 'wall')
+  b.fill(10, 0.33, 1, 'screen_bar_2x4', frame, 'wall', 2.67)
+  b.fill(10, 0.33, 1, 'screen_bar_2x4', frame, 'wall', 7)
   b.add('brick_2x2', 0, 0, 0, frame, 'wall')
   return result(b, 'television', String(options.name || 'Television'), 10, 1, 7)
 }
