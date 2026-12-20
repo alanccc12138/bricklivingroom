@@ -60,6 +60,8 @@ The editor supports the operations needed for a normal build.
 - Undo changes
 - Download the canonical scene JSON
 
+The browser canvas uses a small Three.js renderer so the room reads as a LEGO-style model rather than a flat diagram. Bricks have rounded edges, plastic highlights, visible studs, soft shadows and orbit controls. Select an element directly in the 3D view, drag to orbit, and use the wheel to zoom. The isometric, top and front buttons change the WebGL camera as well as the export view. SVG and PNG rendering remain available for deterministic exports, tests and environments without WebGL.
+
 Every accepted operation is passed through `SceneEngine`, so the browser editor does not have a second, weaker ruleset.
 
 To open an existing scene, set `BRICKLIVINGROOM_SCENE`.

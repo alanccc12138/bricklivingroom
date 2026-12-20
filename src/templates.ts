@@ -15,19 +15,26 @@ class Builder implements FurnitureTemplateContext {
     const part = getPart(partId)
     return this.addBrick({ partId, color, position: [x, y + part.size[1] / 2, z], rotation, mount })
   }
-  fill(width: number, depth: number, layers: number, partId: string, color = this.color, mount: MountKind = 'free', yStart = 0) {
+  private fillWithOffset(offsetX: number, offsetZ: number, width: number, depth: number, layers: number, partId: string, color: BrickColor, mount: MountKind, yStart: number) {
     const part = getPart(partId)
     const axisCenters = (extent: number, step: number) => {
-      // A 1-stud-wide element still needs one brick even when the chosen part
-      // is wider than the requested footprint. Center that brick instead of
-      // silently emitting no geometry.
+      // A narrow element still gets one centred brick instead of silently
+      // losing its geometry when the chosen part is wider than the footprint.
       const count = Math.max(1, Math.floor((extent + 1e-6) / step))
       if (count === 1) return [0]
       return Array.from({ length: count }, (_, index) => -((count - 1) * step) / 2 + index * step)
     }
     const xs = axisCenters(width, part.size[0])
     const zs = axisCenters(depth, part.size[2])
-    for (let y = 0; y < layers; y++) for (const x of xs) for (const z of zs) this.add(partId, x, yStart + y * part.size[1], z, color, mount)
+    for (let y = 0; y < layers; y++) for (const x of xs) for (const z of zs) {
+      this.add(partId, offsetX + x, yStart + y * part.size[1], offsetZ + z, color, mount)
+    }
+  }
+  fill(width: number, depth: number, layers: number, partId: string, color = this.color, mount: MountKind = 'free', yStart = 0) {
+    this.fillWithOffset(0, 0, width, depth, layers, partId, color, mount, yStart)
+  }
+  fillAt(offsetX: number, offsetZ: number, width: number, depth: number, layers: number, partId: string, color = this.color, mount: MountKind = 'free', yStart = 0) {
+    this.fillWithOffset(offsetX, offsetZ, width, depth, layers, partId, color, mount, yStart)
   }
 }
 
@@ -41,9 +48,9 @@ function sofa(options: Record<string, unknown> = {}) {
   const b = new Builder(color)
   b.fill(10, 4, 2, 'brick_2x2', color)
   b.fill(8, 3, 1, 'tile_2x2', accent, 'surface', 2)
-  for (const x of [-4.5, 4.5]) b.fill(1, 4, 3, 'brick_1x2', accent, 'free', 1)
-  b.fill(10, 1, 3, 'brick_2x2', accent, 'free', 2)
-  for (const x of [-3, 0, 3]) b.add('brick_2x2', x, 3, -1.4, color, 'surface')
+  for (const x of [-4.5, 4.5]) b.fillAt(x, 0, 1, 4, 3, 'brick_1x2', accent, 'free', 1)
+  b.fillAt(0, -0.5, 10, 1, 2, 'brick_2x2', accent, 'free', 2)
+  for (const x of [-3, 0, 3]) b.add('brick_2x2', x, 2.33, 1.4, color, 'surface')
   for (const x of [-3.5, 3.5]) b.add('round_2x2', x, 0, 1.5, COLORS.brown, 'floor')
   return result(b, 'sofa', String(options.name || 'Sofa'), 10, 4, 7)
 }
@@ -54,8 +61,9 @@ function armchair(options: Record<string, unknown> = {}) {
   const b = new Builder(color)
   b.fill(5, 4, 2, 'brick_1x2', color)
   b.fill(3, 3, 1, 'tile_2x2', accent, 'surface', 2)
-  for (const x of [-2, 2]) b.fill(1, 4, 3, 'brick_1x2', accent, 'free', 1)
-  b.fill(5, 1, 3, 'brick_1x2', accent, 'free', 2)
+  for (const x of [-2, 2]) b.fillAt(x, 0, 1, 4, 2, 'brick_1x2', accent, 'free', 1)
+  b.fillAt(0, -0.5, 5, 1, 2, 'brick_1x2', accent, 'free', 2)
+  b.add('brick_1x2', 0, 2.33, 1, color, 'surface')
   for (const x of [-1.8, 1.8]) b.add('round_2x2', x, 0, 1.5, COLORS.brown, 'floor')
   return result(b, 'armchair', String(options.name || 'Armchair'), 5, 4, 7)
 }

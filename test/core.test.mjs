@@ -64,6 +64,9 @@ test('renderer and editor deliver usable local artifacts', () => {
   assert.match(editorHtml(), /Manual editor/)
   assert.match(editorHtml(), /Download JSON/)
   assert.match(editorHtml(), /Paint element/)
+  assert.match(editorHtml(), /id="webgl"/)
+  assert.match(editorHtml(), /brickWebgl/)
+  assert.match(editorHtml(), /src="\/webgl\.js"/)
 })
 
 test('agent loop is bounded and emits every round', async () => {

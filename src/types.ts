@@ -170,6 +170,9 @@ export interface RenderOptions {
   showLabels?: boolean
   highlightIds?: string[]
   showWarnings?: boolean
+  fit?: 'room' | 'content'
+  showShadows?: boolean
+  showStuds?: boolean
 }
 
 export interface RenderResult {
