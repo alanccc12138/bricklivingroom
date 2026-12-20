@@ -36,6 +36,10 @@ export const ROOM_TEMPLATES: Record<string, RoomTemplateDefinition> = {
       { kind: 'coffee-table', x: 0, z: -1, color: '#8b5a3c', name: 'Coffee table', set: 'coffee zone' },
       { kind: 'bookcase', x: -12, z: -10, rotation: 90, name: 'Bookcase' },
       { kind: 'television', x: 10, z: -9, rotation: 0, name: 'Television wall' },
+      { kind: 'window', x: -4, z: -11, rotation: 0, name: 'Back window', set: 'architecture' },
+      { kind: 'curtain', x: -9, z: -11, rotation: 0, name: 'Left curtain', set: 'architecture' },
+      { kind: 'curtain', x: 1, z: -11, rotation: 0, name: 'Right curtain', set: 'architecture' },
+      { kind: 'wall-art', x: 5, z: -11, rotation: 0, name: 'Wall art', set: 'architecture' },
       { kind: 'side-table', x: -7, z: -5, name: 'Side table', set: 'coffee zone' },
       { kind: 'lamp', x: -7, z: -5, name: 'Table lamp', set: 'coffee zone' },
       { kind: 'plant', x: 12, z: 8, name: 'Corner plant' },
@@ -44,7 +48,8 @@ export const ROOM_TEMPLATES: Record<string, RoomTemplateDefinition> = {
     ],
     sets: [
       { name: 'Conversation seating', itemIndexes: [1, 2, 3] },
-      { name: 'Coffee zone', itemIndexes: [4, 7, 8, 10] },
+      { name: 'Coffee zone', itemIndexes: [4, 11, 12, 14] },
+      { name: 'Architecture', itemIndexes: [6, 7, 8, 9, 10] },
     ],
   },
   'victorian-reading-room': {

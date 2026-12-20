@@ -130,18 +130,18 @@ function window(options: Record<string, unknown> = {}) {
   const frame = String(options.frame || COLORS.white)
   const glass = String(options.glass || COLORS.glassBlue)
   const b = new Builder(frame)
-  b.fill(8, 1, 1, 'panel_2x4', glass, 'wall', 2)
-  for (const x of [-3.5, 3.5]) b.fill(1, 1, 5, 'brick_1x1', frame, 'wall', 2)
-  for (const y of [2, 4, 6]) b.fill(7, 1, 1, 'brick_1x4', frame, 'wall', y)
-  b.fill(9, 1, 1, 'plate_2x4', frame, 'wall', 7)
+  b.fill(8, 0.33, 1, 'window_glass_2x4', glass, 'wall', 2)
+  for (const x of [-3.5, 3.5]) b.add('window_frame_1x5', x, 2, 0, frame, 'wall')
+  b.fill(8, 0.33, 1, 'window_bar_2x5', frame, 'wall', 1.67)
+  b.fill(8, 0.33, 1, 'window_bar_2x5', frame, 'wall', 6.67)
   return result(b, 'window', String(options.name || 'Window'), 9, 1, 8)
 }
 
 function curtain(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.cream)
   const b = new Builder(color)
-  b.fill(2, 1, 6, 'brick_1x2', color, 'wall', 1)
-  b.fill(3, 1, 1, 'plate_2x4', COLORS.gold, 'wall', 7)
+  b.fill(2, 0.33, 1, 'curtain_panel_2x6', color, 'wall', 1)
+  b.fill(3, 0.33, 1, 'curtain_rod_2x4', COLORS.gold, 'wall', 7)
   return result(b, 'curtain', String(options.name || 'Curtain'), 3, 1, 8)
 }
 
