@@ -129,16 +129,15 @@ export function createLivingRoomMcp(engine: SceneEngine) {
   }, async () => textResult(engine.validate(), !engine.validate().ok))
 
   server.registerTool('render_room', {
-    description: 'Render the current room so the agent can inspect composition and detail. Use isometric for general review and top for placement review.',
+    description: 'Render the current room with the same Three.js WebGL renderer used by the editor so the agent can inspect composition, materials, occlusion and detail. Use isometric for general review and top for placement review.',
     inputSchema: {
       camera: z.enum(['isometric', 'top', 'front']).optional(),
       fit: z.enum(['room', 'content']).optional(),
       width: z.number().int().min(320).max(1600).optional(),
       height: z.number().int().min(240).max(1200).optional(),
-      showLabels: z.boolean().optional(),
     },
-  }, async ({ camera, fit, width, height, showLabels }) => {
-    const png = await renderScenePng(engine.scene, { camera, fit, width, height, showLabels })
+  }, async ({ camera, fit, width, height }) => {
+    const png = await renderScenePng(engine.scene, { camera, fit, width, height })
     return {
       content: [
         { type: 'image' as const, data: png.toString('base64'), mimeType: 'image/png' },

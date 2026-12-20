@@ -33,7 +33,7 @@ The core owns the following decisions.
 - Hard volume collisions
 - Floor, wall and lower-brick support relationships
 - Intentional rug and mounted-decoration overlap
-- Deterministic PNG preview rendering
+- WebGL PNG rendering shared by the editor and MCP
 - Undoable scene changes
 
 The model provider does not write scene JSON. It calls tools and receives the same validation and render information that a human editor sees.
@@ -49,6 +49,11 @@ npm run editor
 
 Open `http://localhost:4173`.
 
+The editor and `render_room` use a local Chromium-based browser to capture the
+same Three.js WebGL scene. Google Chrome is detected on macOS and Linux. Set
+`BRICKLIVINGROOM_BROWSER` to an executable path when the browser is installed
+elsewhere.
+
 The editor supports the operations needed for a normal build.
 
 - Start from a blank room or a complete room template
@@ -60,7 +65,7 @@ The editor supports the operations needed for a normal build.
 - Undo changes
 - Download the canonical scene JSON
 
-The browser canvas uses a Three.js renderer so the room reads as a LEGO-style model rather than a flat diagram. Bricks have rounded edges, plastic highlights, visible studs, soft shadows and orbit controls. Select an element directly in the 3D view, drag to orbit, and use the wheel to zoom. The isometric, top and front buttons change the WebGL camera. MCP and local review use the final PNG preview, while the WebGL canvas is the primary interactive quality view.
+The browser canvas uses a Three.js renderer so the room reads as a LEGO-style model rather than a flat diagram. Bricks have rounded edges, plastic highlights, visible studs, soft shadows and orbit controls. Select an element directly in the 3D view, drag to orbit, and use the wheel to zoom. The isometric, top and front buttons change the WebGL camera. MCP captures this same WebGL canvas as PNG, so an Agent and a person review identical geometry, lighting and occlusion.
 
 ## Original part library
 
@@ -120,7 +125,7 @@ The MCP surface is intentionally high level first.
 | `move_brick` | Make a deliberate brick-level edit |
 | `paint_bricks` | Recolour selected bricks |
 | `inspect_collisions` | Run boundary, overlap, support and reference checks |
-| `render_room` | Return an image for visual review |
+| `render_room` | Return a PNG captured from the editor's WebGL renderer for visual review |
 | `undo` | Revert the last accepted scene change |
 | `save_scene` | Return canonical scene JSON |
 

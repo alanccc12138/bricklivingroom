@@ -145,7 +145,7 @@ async function reconstructWithMcp(photoCase: PhotoSetCase) {
     if (!validation.ok) throw new Error(`MCP reconstruction has hard collisions for ${photoCase.id}.`)
     const renders = []
     for (const view of photoCase.views) {
-      const rendered = await call(client, 'render_room', { ...view, width: 1200, height: 760, showLabels: false })
+      const rendered = await call(client, 'render_room', { ...view, width: 1200, height: 760 })
       renders.push(imageFromTool(rendered))
     }
     const saved = parseText(await call(client, 'save_scene'))
@@ -173,7 +173,7 @@ async function main() {
     for (let index = 0; index < photoCase.views.length; index++) {
       const view = photoCase.views[index]
       const filename = `photo-${String(index + 1).padStart(2, '0')}.png`
-      await writeFile(join(directory, `reference-${filename}`), await renderScenePng(referenceScene, { ...view, width: 1200, height: 760, showLabels: false }))
+      await writeFile(join(directory, `reference-${filename}`), await renderScenePng(referenceScene, { ...view, width: 1200, height: 760 }))
       await writeFile(join(directory, `reconstruction-${filename}`), mcpRenders[index])
       photoManifest.push({ filename: `reference-${filename}`, reconstruction: `reconstruction-${filename}`, ...view })
     }

@@ -151,15 +151,8 @@ export interface ValidationReport {
 export interface RenderOptions {
   width?: number
   height?: number
-  background?: string
   camera?: 'isometric' | 'top' | 'front'
-  showGrid?: boolean
-  showLabels?: boolean
-  highlightIds?: string[]
-  showWarnings?: boolean
   fit?: 'room' | 'content'
-  showShadows?: boolean
-  showStuds?: boolean
 }
 
 export interface ToolResult {

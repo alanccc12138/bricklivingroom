@@ -60,7 +60,7 @@ test('surface decorations and rugs are intentional overlap cases', () => {
 test('renderer and editor deliver usable local artifacts', async () => {
   const engine = new SceneEngine()
   engine.addElement('plant', { x: 2, z: 2 })
-  const rendered = await renderScenePng(engine.scene, { camera: 'top', width: 640, height: 480, showLabels: true })
+  const rendered = await renderScenePng(engine.scene, { camera: 'top', width: 640, height: 480 })
   assert.ok(rendered.length > 1000)
   assert.match(editorHtml(), /Manual editor/)
   assert.match(editorHtml(), /Download JSON/)

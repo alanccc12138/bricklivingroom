@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { getPart } from './catalog.js'
+import { brickBounds } from './collision.js'
 import type { RoomScene } from './types.js'
 
 interface SceneResponse { scene: RoomScene }
 
-class LivingRoomWebgl {
+export class LivingRoomWebgl {
   private readonly canvas: HTMLCanvasElement
   private readonly renderer: THREE.WebGLRenderer
   private readonly scene = new THREE.Scene()
@@ -264,7 +265,7 @@ class LivingRoomWebgl {
     this.addStuds(part, brick, group)
   }
 
-  load(scene: RoomScene) {
+  load(scene: RoomScene, fit: 'room' | 'content' = 'room') {
     this.clear()
     this.addRoom(scene)
     for (const element of scene.elements) {
@@ -276,11 +277,26 @@ class LivingRoomWebgl {
       this.elementGroups.set(element.id, group)
     }
     this.refreshSelection()
-    this.fitCamera(scene)
+    this.fitCamera(scene, fit)
     this.updateCamera()
   }
 
-  private fitCamera(scene: RoomScene) {
+  private fitCamera(scene: RoomScene, fit: 'room' | 'content') {
+    if (fit === 'content' && scene.bricks.length) {
+      const boxes = scene.bricks.map(brickBounds)
+      const minX = Math.min(...boxes.map((box) => box.minX))
+      const maxX = Math.max(...boxes.map((box) => box.maxX))
+      const minY = Math.min(0, ...boxes.map((box) => box.minY))
+      const maxY = Math.max(...boxes.map((box) => box.maxY))
+      const minZ = Math.min(...boxes.map((box) => box.minZ))
+      const maxZ = Math.max(...boxes.map((box) => box.maxZ))
+      const width = maxX - minX + 6
+      const depth = maxZ - minZ + 6
+      const height = maxY - minY + 5
+      this.orbit.radius = Math.max(18, Math.hypot(width, depth, height) * 1.3)
+      this.target.set((minX + maxX) / 2, Math.max(2.5, Math.min(maxY * 0.38, 6)), (minZ + maxZ) / 2)
+      return
+    }
     const { width, depth, height } = scene.room
     const diagonal = Math.hypot(width, depth, height)
     this.orbit.radius = Math.max(34, diagonal * 1.28)
@@ -311,10 +327,17 @@ async function start() {
   const canvas = document.querySelector<HTMLCanvasElement>('#webgl')
   if (!canvas) return
   const app = new LivingRoomWebgl(canvas)
+  const query = new URLSearchParams(window.location.search)
+  const cameraParam = query.get('camera')
+  const camera = cameraParam === 'isometric' || cameraParam === 'top' || cameraParam === 'front' ? cameraParam : null
+  const fitParam = query.get('fit')
+  const fit = fitParam === 'room' || fitParam === 'content' ? fitParam : null
   const load = async () => {
     const response = await fetch('/api/scene/raw')
     const data = await response.json() as SceneResponse
-    app.load(data.scene)
+    app.load(data.scene, fit || 'room')
+    if (camera) app.setCamera(camera)
+    window.dispatchEvent(new Event('bricklivingroom-webgl-ready'))
   }
   await load()
   window.addEventListener('bricklivingroom-reload', () => { void load() })
