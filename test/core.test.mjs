@@ -1,0 +1,76 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createBlankScene, SceneEngine } from '../dist/src/engine.js'
+import { renderSceneSvg } from '../dist/src/renderer.js'
+import { editorHtml } from '../dist/src/editor.js'
+import { AgentSession } from '../dist/src/agent.js'
+
+test('blank scene has an explicit editable hierarchy', () => {
+  const engine = new SceneEngine()
+  const summary = engine.summary()
+  assert.equal(summary.elementCount, 0)
+  assert.equal(summary.validation.ok, true)
+  assert.equal(summary.validation.elementCount, 0)
+})
+
+test('place, move, duplicate, remove and undo are coherent', () => {
+  const engine = new SceneEngine(createBlankScene({ width: 32, depth: 24, height: 16 }))
+  const placed = engine.addElement('sofa', { x: 0, z: 0 })
+  assert.equal(placed.ok, true)
+  const id = engine.scene.elements[0].id
+  assert.equal(engine.moveElement(id, 3, -2, 90).ok, true)
+  assert.equal(engine.duplicateElement(id, [8, 0]).ok, true)
+  assert.equal(engine.scene.elements.length, 2)
+  assert.equal(engine.removeElement(id).ok, true)
+  assert.equal(engine.scene.elements.length, 1)
+  assert.equal(engine.undo().ok, true)
+  assert.equal(engine.scene.elements.length, 2)
+})
+
+test('hard overlap is rejected while the previous scene remains intact', () => {
+  const engine = new SceneEngine()
+  assert.equal(engine.addElement('sofa', { x: 0, z: 0 }).ok, true)
+  const rejected = engine.addElement('sofa', { x: 0, z: 0 })
+  assert.equal(rejected.ok, false)
+  assert.ok(rejected.validation.issues.some((issue) => issue.code === 'overlap' && issue.severity === 'error'))
+  assert.equal(engine.scene.elements.length, 1)
+})
+
+test('templates produce detailed collision-aware scenes', () => {
+  for (const id of ['modern-family', 'victorian-reading-room', 'christmas-gathering']) {
+    const engine = new SceneEngine()
+    const result = engine.applyRoomTemplate(id)
+    assert.equal(result.ok, true, result.message)
+    assert.ok(engine.scene.elements.length >= 12)
+    assert.equal(engine.validate().ok, true)
+    assert.equal(engine.validate().issues.some((issue) => issue.severity === 'error'), false)
+  }
+})
+
+test('surface decorations and rugs are intentional overlap cases', () => {
+  const engine = new SceneEngine()
+  assert.equal(engine.addElement('rug', { x: 0, z: 0 }).ok, true)
+  assert.equal(engine.addElement('coffee-table', { x: 0, z: 0 }).ok, true)
+  assert.equal(engine.addElement('vase', { x: 0, z: 0 }).ok, true)
+  assert.equal(engine.validate().issues.some((issue) => issue.code === 'overlap' && issue.severity === 'error'), false)
+})
+
+test('renderer and editor deliver usable local artifacts', () => {
+  const engine = new SceneEngine()
+  engine.addElement('plant', { x: 2, z: 2 })
+  const rendered = renderSceneSvg(engine.scene, { camera: 'top', width: 640, height: 480, showLabels: true })
+  assert.match(rendered.svg, /<svg/)
+  assert.match(rendered.svg, /Plant/)
+  assert.match(editorHtml(), /Manual editor/)
+  assert.match(editorHtml(), /Download JSON/)
+})
+
+test('agent loop is bounded and emits every round', async () => {
+  const calls = []
+  const rounds = []
+  const session = new AgentSession(async (name, args) => { calls.push([name, args]); return { ok: true, name } }, async ({ round }) => ({ message: 'round ' + round, done: round === 2, toolCalls: [{ name: 'get_room', arguments: {} }] }), { maxRounds: 4, maxToolCallsPerRound: 3, onRound: (snapshot) => rounds.push(snapshot.round) })
+  const result = await session.run('Build a calm living room')
+  assert.equal(result.completed, true)
+  assert.deepEqual(rounds, [1, 2])
+  assert.ok(calls.length >= 5)
+})

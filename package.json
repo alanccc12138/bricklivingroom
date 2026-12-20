@@ -1,0 +1,27 @@
+{
+  "name": "bricklivingroom",
+  "version": "0.1.0",
+  "description": "An agent-first brick living room builder with a shared core, renderer, collision engine, and MCP tools.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "demo": "npm run build && node dist/examples/complex-living-room.js",
+    "mcp": "npm run build && node dist/src/mcp.js",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "editor": "npm run build && node dist/src/editor.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "sharp": "^0.34.5",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "typescript": "^5.9.3"
+  }
+}
