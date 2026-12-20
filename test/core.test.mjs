@@ -63,6 +63,7 @@ test('renderer and editor deliver usable local artifacts', () => {
   assert.match(rendered.svg, /Plant/)
   assert.match(editorHtml(), /Manual editor/)
   assert.match(editorHtml(), /Download JSON/)
+  assert.match(editorHtml(), /Paint element/)
 })
 
 test('agent loop is bounded and emits every round', async () => {
