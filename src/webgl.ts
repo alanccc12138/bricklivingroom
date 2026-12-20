@@ -223,7 +223,7 @@ class LivingRoomWebgl {
       stud.position.set(brick.position[0] + rotatedX, brick.position[1] + partHeight / 2 + 0.06, brick.position[2] + rotatedZ)
       stud.castShadow = true
       stud.receiveShadow = true
-      stud.userData.elementId = brick.elementId || brick.assemblyId
+      stud.userData.elementId = brick.elementId
       group.add(stud)
     }
   }
@@ -259,7 +259,7 @@ class LivingRoomWebgl {
     mesh.rotation.y = THREE.MathUtils.degToRad(brick.rotation)
     mesh.castShadow = true
     mesh.receiveShadow = true
-    mesh.userData.elementId = brick.elementId || brick.assemblyId
+    mesh.userData.elementId = brick.elementId
     group.add(mesh)
     this.addStuds(part, brick, group)
   }
@@ -271,7 +271,7 @@ class LivingRoomWebgl {
       const group = new THREE.Group()
       group.name = element.name
       group.userData.elementId = element.id
-      for (const brick of scene.bricks.filter((candidate) => (candidate.elementId || candidate.assemblyId) === element.id)) this.addBrick(scene, brick, group)
+      for (const brick of scene.bricks.filter((candidate) => candidate.elementId === element.id)) this.addBrick(scene, brick, group)
       this.root.add(group)
       this.elementGroups.set(element.id, group)
     }

@@ -11,7 +11,7 @@ export interface Bounds {
 }
 
 export function brickElementId(brick: Brick): Id | undefined {
-  return brick.elementId ?? brick.assemblyId
+  return brick.elementId
 }
 
 export function brickBounds(brick: Brick): Bounds {
@@ -36,7 +36,7 @@ export function horizontalOverlap(a: Bounds, b: Bounds, epsilon = 0.05) {
 }
 
 function makeIssue(code: CollisionIssue['code'], message: string, brickIds: Id[] = [], elementIds: Id[] = [], severity: CollisionIssue['severity'] = 'error', hint?: string): CollisionIssue {
-  return { code, message, brickIds, elementIds, assemblyIds: elementIds, severity, hint }
+  return { code, message, brickIds, elementIds, severity, hint }
 }
 
 function nearWall(bounds: Bounds, scene: RoomScene) {
@@ -150,7 +150,7 @@ export function validateScene(scene: RoomScene): ValidationReport {
   for (const set of scene.sets) {
     if (allIds.has(set.id)) issues.push(makeIssue('duplicate_id', 'Duplicate id ' + set.id + '.', [], [set.id]))
     allIds.add(set.id)
-    const ids = set.elementIds ?? set.assemblyIds ?? []
+    const ids = set.elementIds
     for (const id of ids) if (!elements.has(id)) issues.push(makeIssue('set_reference', 'Set ' + set.id + ' references missing element ' + id + '.', [], [id]))
   }
   for (const template of scene.templates) {
@@ -173,7 +173,6 @@ export function validateScene(scene: RoomScene): ValidationReport {
     issues,
     brickCount: scene.bricks.length,
     elementCount: scene.elements.length,
-    assemblyCount: scene.elements.length,
     estimatedParts,
     supportEdges,
   }
@@ -189,6 +188,3 @@ export function elementBounds(scene: RoomScene, elementId: string): Bounds | nul
     minZ: Math.min(...boxes.map((box) => box.minZ)), maxZ: Math.max(...boxes.map((box) => box.maxZ)),
   }
 }
-
-/** Compatibility export used by the original prototype. */
-export const assemblyBounds = elementBounds

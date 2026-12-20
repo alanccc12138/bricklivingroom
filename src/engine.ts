@@ -18,21 +18,6 @@ export function createBlankScene(options: Partial<RoomScene['room']> = {}): Room
   }
 }
 
-function normalizeScene(scene: RoomScene): RoomScene {
-  const normalized = clone(scene)
-  normalized.schemaVersion = 1
-  normalized.metadata ||= { name: 'Living room', source: 'import' }
-  normalized.elements ||= []
-  normalized.sets ||= []
-  normalized.templates ||= []
-  for (const brick of normalized.bricks) if (!brick.elementId && brick.assemblyId) brick.elementId = brick.assemblyId
-  for (const set of normalized.sets) {
-    if (!set.elementIds && set.assemblyIds) set.elementIds = [...set.assemblyIds]
-    if (!set.elementIds) set.elementIds = []
-  }
-  return normalized
-}
-
 function rotateXZ(x: number, z: number, rotation: AxisRotation): [number, number] {
   if (rotation === 90) return [-z, x]
   if (rotation === 180) return [-x, -z]
@@ -66,7 +51,7 @@ export class SceneEngine {
   version = 0
 
   constructor(scene = createBlankScene()) {
-    this.current = normalizeScene(scene)
+    this.current = clone(scene)
     const validation = validateScene(this.current)
     if (!validation.ok) throw new Error('Cannot load invalid scene: ' + validation.issues.map((entry) => entry.message).join(' '))
   }
@@ -80,7 +65,7 @@ export class SceneEngine {
     const validation = validateScene(next)
     if (!validation.ok) return failed(this, message + ' ' + validation.issues.filter((entry) => entry.severity === 'error').map((entry) => entry.message).join(' '), validation)
     this.history.push(clone(this.current))
-    this.current = normalizeScene(next)
+    this.current = clone(next)
     this.version++
     return { ok: true, message, sceneVersion: this.version, changedIds, validation, data }
   }
@@ -246,9 +231,9 @@ export class SceneEngine {
   save() { return JSON.stringify(this.current, null, 2) }
 
   load(scene: RoomScene) {
-    const normalized = normalizeScene(scene), validation = validateScene(normalized)
+    const next = clone(scene), validation = validateScene(next)
     if (!validation.ok) return failed(this, 'The scene is invalid and was not loaded.', validation)
-    this.history.push(clone(this.current)); this.current = normalized; this.version++
+    this.history.push(clone(this.current)); this.current = next; this.version++
     return { ok: true, message: 'Loaded scene.', sceneVersion: this.version, changedIds: [], validation }
   }
 

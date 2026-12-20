@@ -46,14 +46,10 @@ export function createLivingRoomMcp(engine: SceneEngine) {
   server.registerTool('list_parts', {
     description: 'Search the primitive brick palette. Use this when a template is insufficient and you need to edit individual bricks.',
     inputSchema: { query: z.string().optional().describe('Part id, name, or category filter') },
-  }, async ({ query }) => textResult(listParts(query || '')))
-
-  server.registerTool('get_part_library', {
-    description: 'Read the provenance, license and procedural-geometry metadata for the built-in original part library.',
-  }, async () => textResult(PART_LIBRARY))
+  }, async ({ query }) => textResult({ library: PART_LIBRARY, parts: listParts(query || '') }))
 
   server.registerTool('place_element', {
-    description: 'Place one complete living-room element from a template. Prefer this tool for sofas, tables, decorations, and holiday items because it creates a coherent editable brick assembly.',
+    description: 'Place one complete living-room element from a template. Prefer this tool for sofas, tables, decorations, and holiday items because it creates a coherent editable element.',
     inputSchema: {
       kind: z.enum(elementKinds),
       x: z.number().describe('Room X position in studs'),

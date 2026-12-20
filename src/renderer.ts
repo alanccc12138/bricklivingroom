@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { getPart } from './catalog.js'
-import { assemblyBounds, brickBounds } from './collision.js'
+import { elementBounds, brickBounds } from './collision.js'
 import type { Brick, RenderOptions, RenderResult, RoomScene } from './types.js'
 
 function escapeXml(value: string) {
@@ -211,7 +211,7 @@ function roomShell(scene: RoomScene, context: CameraContext, options: RenderOpti
 function elementShadow(scene: RoomScene, context: CameraContext) {
   let output = ''
   for (const element of scene.elements) {
-    const bounds = assemblyBounds(scene, element.id)
+    const bounds = elementBounds(scene, element.id)
     if (!bounds || bounds.minY > 1.2 || ['window', 'curtain', 'photo-frame', 'clock', 'wreath', 'lights', 'stocking', 'wall-art', 'television'].includes(element.kind)) continue
     const pad = 0.35
     const points = [
@@ -251,7 +251,7 @@ export function renderSceneSvg(scene: RoomScene, options: RenderOptions = {}): R
   }
   if (options.showLabels) {
     for (const element of scene.elements) {
-      const bounds = assemblyBounds(scene, element.id)
+      const bounds = elementBounds(scene, element.id)
       if (!bounds) continue
       const point = context.project((bounds.minX + bounds.maxX) / 2, bounds.maxY + 0.5, (bounds.minZ + bounds.maxZ) / 2)
       output += '<text x="' + point[0].toFixed(1) + '" y="' + point[1].toFixed(1) + '" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#302820" paint-order="stroke" stroke="#fffaf4" stroke-width="3">' + escapeXml(element.name) + '</text>'

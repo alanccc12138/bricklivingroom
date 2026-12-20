@@ -5,7 +5,7 @@
 The repository has two user paths.
 
 - Manual building in a local browser editor
-- Photo-guided building through a Gemini-compatible Agent that calls MCP tools
+- Photo-guided building through a Gemini Agent that calls MCP tools
 
 Both paths use the same core document, collision rules and renderer. A scene remains editable after either path completes.
 
@@ -169,11 +169,9 @@ The demo creates a complex room with seating, architecture, books, plants and Ch
 
 The test suite covers scene editing, collision rejection, intentional decorative overlap, room templates, SVG output, browser editor output and the bounded Agent loop.
 
-## Schema and compatibility
+## Schema
 
-The canonical public vocabulary uses `element`, `elementIds` and `elementCount`. Read-only aliases for the first prototype are accepted during scene loading so existing local files can be inspected while migrating. New scenes written by the engine use the canonical names.
-
-The core schema is intentionally independent of Little Brick World. A later integration can translate this scene to an application-specific format after the room has passed the engine's validation and rendering checks.
+The canonical public vocabulary uses `element`, `elementIds` and `elementCount`. The core schema is intentionally independent of Little Brick World. A later integration can translate this scene to an application-specific format after the room has passed the engine's validation and rendering checks.
 
 ## Assets and licensing
 

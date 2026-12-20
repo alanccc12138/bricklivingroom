@@ -1,7 +1,7 @@
 import { COLORS, getPart } from './catalog.js'
-import type { Brick, BrickColor, ElementKind, FurnitureTemplateContext, FurnitureTemplateResult, MountKind } from './types.js'
+import type { Brick, BrickColor, ElementKind, ElementTemplateContext, ElementTemplateResult, MountKind } from './types.js'
 
-class Builder implements FurnitureTemplateContext {
+class Builder implements ElementTemplateContext {
   private counter = 0
   readonly bricks: Brick[] = []
   constructor(readonly color: BrickColor) {}
@@ -38,7 +38,7 @@ class Builder implements FurnitureTemplateContext {
   }
 }
 
-function result(builder: Builder, kind: ElementKind, name: string, width: number, depth: number, height: number): FurnitureTemplateResult {
+function result(builder: Builder, kind: ElementKind, name: string, width: number, depth: number, height: number): ElementTemplateResult {
   return { kind, name, bricks: builder.bricks, footprint: { width, depth, height } }
 }
 
@@ -196,7 +196,7 @@ function christmasTree(options: Record<string, unknown> = {}) {
   b.fill(3, 3, 1, 'round_2x2', green, 'free', 2)
   b.fill(2, 2, 1, 'round_2x2', green, 'free', 3)
   b.add('round_2x2', 0, 4, 0, green, 'free')
-  for (const [x, y, z, color] of [[-2, 2, 0, red], [2, 2, 0, gold], [0, 3, -2, red], [0, 3, 2, gold], [-1, 4, 0, red], [1, 4, 0, gold]] as const) b.add('round_2x2', x, y, z, color, 'surface')
+  for (const [x, y, z, color] of [[-2, 2, 0, red], [2, 2, 0, gold], [0, 3, -2, red], [0, 3, 2, gold], [-1, 4, 0, red], [1, 4, 0, gold]] as const) b.add('round_1x1', x, y, z, color, 'surface')
   return result(b, 'christmas-tree', String(options.name || 'Christmas tree'), 7, 7, 6)
 }
 
@@ -204,8 +204,8 @@ function wreath(options: Record<string, unknown> = {}) {
   const green = String(options.green || COLORS.darkGreen)
   const red = String(options.red || COLORS.red)
   const b = new Builder(green)
-  for (const [x, y] of [[-1, 1], [0, 2], [1, 1], [1, 0], [0, -1], [-1, 0]] as const) b.add('round_2x2', x, 2, y, green, 'wall')
-  b.add('round_2x2', 0, 2, 0, red, 'wall')
+  for (const [x, y] of [[-1, 1], [0, 2], [1, 1], [1, 0], [0, -1], [-1, 0]] as const) b.add('round_1x1', x, 2, y, green, 'wall')
+  b.add('round_1x1', 0, 2, 0, red, 'wall')
   return result(b, 'wreath', String(options.name || 'Wreath'), 4, 1, 4)
 }
 
@@ -215,7 +215,7 @@ function lights(options: Record<string, unknown> = {}) {
   const b = new Builder(wire)
   for (let x = -5; x <= 5; x += 2) {
     b.add('plate_1x2', x, 8, 0, wire, 'wall')
-    b.add('round_2x2', x, 7, 0, bulb, 'wall')
+    b.add('round_1x1', x, 7, 0, bulb, 'wall')
   }
   return result(b, 'lights', String(options.name || 'String lights'), 12, 1, 9)
 }
@@ -285,7 +285,7 @@ function clock(options: Record<string, unknown> = {}) {
   return result(b, 'clock', String(options.name || 'Clock'), 4, 1, 5)
 }
 
-export const ELEMENT_TEMPLATES: Record<ElementKind, (options?: Record<string, unknown>) => FurnitureTemplateResult> = {
+export const ELEMENT_TEMPLATES: Record<ElementKind, (options?: Record<string, unknown>) => ElementTemplateResult> = {
   sofa,
   armchair,
   'coffee-table': coffeeTable,
@@ -322,7 +322,7 @@ export function listElementTemplates() {
   })
 }
 
-export function buildElement(kind: ElementKind, options: Record<string, unknown> = {}): FurnitureTemplateResult {
+export function buildElement(kind: ElementKind, options: Record<string, unknown> = {}): ElementTemplateResult {
   const template = ELEMENT_TEMPLATES[kind]
   if (!template) throw new Error(`Unknown furniture template ${kind}`)
   return template(options)

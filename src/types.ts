@@ -35,8 +35,6 @@ export interface Brick {
   mount: MountKind
   /** Element this brick belongs to. Kept explicit so MCP never has to infer hierarchy. */
   elementId?: Id
-  /** @deprecated Use elementId. Read-only compatibility for old documents. */
-  assemblyId?: Id
   /** Optional explicit support edge for decorations or custom brick edits. */
   supportBrickId?: Id
   locked?: boolean
@@ -73,15 +71,9 @@ export interface ElementSet {
   id: Id
   name: string
   elementIds: Id[]
-  /** @deprecated Use elementIds. */
-  assemblyIds?: Id[]
   templateId?: string
   locked?: boolean
 }
-
-/** Backwards-compatible aliases for documents created by the first prototype. */
-export type FurnitureAssembly = LivingRoomElement
-export type FurnitureSet = ElementSet & { assemblyIds?: Id[] }
 
 export interface RoomTemplateInstance {
   id: Id
@@ -134,10 +126,6 @@ export interface ElementTemplateResult {
   footprint: { width: number; depth: number; height: number }
 }
 
-/** Deprecated names remain available to downstream code while the public API uses elements. */
-export type FurnitureTemplateContext = ElementTemplateContext
-export type FurnitureTemplateResult = ElementTemplateResult
-
 export type CollisionIssueCode =
   | 'overlap' | 'out_of_bounds' | 'unsupported' | 'orphan' | 'duplicate_id'
   | 'wall_mount' | 'invalid_support' | 'set_reference'
@@ -147,8 +135,6 @@ export interface CollisionIssue {
   message: string
   brickIds: Id[]
   elementIds: Id[]
-  /** @deprecated Use elementIds. */
-  assemblyIds: Id[]
   severity: 'error' | 'warning'
   hint?: string
 }
@@ -158,8 +144,6 @@ export interface ValidationReport {
   issues: CollisionIssue[]
   brickCount: number
   elementCount: number
-  /** @deprecated Use elementCount. */
-  assemblyCount: number
   estimatedParts: Record<string, number>
   supportEdges: Array<{ brickId: Id; supportedBy: Id | 'floor' | 'wall' }>
 }
