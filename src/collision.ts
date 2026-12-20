@@ -40,11 +40,15 @@ function makeIssue(code: CollisionIssue['code'], message: string, brickIds: Id[]
 }
 
 function nearWall(bounds: Bounds, scene: RoomScene) {
-  const tolerance = 0.9
-  return (scene.room.walls.includes('left') && bounds.minX <= -scene.room.width / 2 + tolerance)
-    || (scene.room.walls.includes('right') && bounds.maxX >= scene.room.width / 2 - tolerance)
-    || (scene.room.walls.includes('back') && bounds.minZ <= -scene.room.depth / 2 + tolerance)
-    || (scene.room.walls.includes('front') && bounds.maxZ >= scene.room.depth / 2 - tolerance)
+  const tolerance = 4.5
+  // A room may leave one side open for the camera while elements still use
+  // that boundary as a visual wall. Geometry is therefore checked against all
+  // room edges. The declared wall list controls rendering, not whether a part
+  // can be placed near an edge.
+  return bounds.minX <= -scene.room.width / 2 + tolerance
+    || bounds.maxX >= scene.room.width / 2 - tolerance
+    || bounds.minZ <= -scene.room.depth / 2 + tolerance
+    || bounds.maxZ >= scene.room.depth / 2 - tolerance
 }
 
 function findSupport(brick: Brick, bounds: Bounds, all: Array<{ brick: Brick; bounds: Bounds }>, scene: RoomScene): Id | 'floor' | 'wall' | undefined {
@@ -57,8 +61,24 @@ function findSupport(brick: Brick, bounds: Bounds, all: Array<{ brick: Brick; bo
   // A brick inside one element can be supported by any lower brick in that same element.
   const owner = brickElementId(brick)
   const sameElement = all.filter((candidate) => candidate.brick.id !== brick.id && brickElementId(candidate.brick) === owner)
+  if (brick.mount === 'surface') {
+    const embedded = sameElement.find((candidate) => candidate.bounds.maxY >= bounds.minY - 0.08 && horizontalOverlap(bounds, candidate.bounds))
+    if (embedded) return embedded.brick.id
+  }
   const same = sameElement.find((candidate) => candidate.bounds.maxY <= bounds.minY + 0.08 && candidate.bounds.maxY >= bounds.minY - 0.08 && horizontalOverlap(bounds, candidate.bounds))
   if (same) return same.brick.id
+  // Brick-built furniture often uses a horizontal slab or a side-attached
+  // decorative piece. Treat a touching same-height neighbour as a support edge
+  // so a table top can be supported through its connected structure.
+  const side = sameElement.find((candidate) => {
+    const yTouch = bounds.minY < candidate.bounds.maxY - 0.01 && bounds.maxY > candidate.bounds.minY + 0.01
+    const xTouch = Math.abs(bounds.maxX - candidate.bounds.minX) <= 0.08 || Math.abs(candidate.bounds.maxX - bounds.minX) <= 0.08
+    const zTouch = Math.abs(bounds.maxZ - candidate.bounds.minZ) <= 0.08 || Math.abs(candidate.bounds.maxZ - bounds.minZ) <= 0.08
+    const xOverlap = bounds.minX < candidate.bounds.maxX - 0.01 && bounds.maxX > candidate.bounds.minX + 0.01
+    const zOverlap = bounds.minZ < candidate.bounds.maxZ - 0.01 && bounds.maxZ > candidate.bounds.minZ + 0.01
+    return yTouch && ((xTouch && zOverlap) || (zTouch && xOverlap))
+  })
+  if (side) return side.brick.id
   // Surface decorations may be supported by another element, for example a book on a table.
   if (brick.mount === 'surface') {
     const cross = all.find((candidate) => candidate.brick.id !== brick.id && brickElementId(candidate.brick) !== owner && candidate.bounds.maxY <= bounds.minY + 0.08 && candidate.bounds.maxY >= bounds.minY - 0.08 && horizontalOverlap(bounds, candidate.bounds))

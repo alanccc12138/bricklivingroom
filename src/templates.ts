@@ -43,7 +43,7 @@ function sofa(options: Record<string, unknown> = {}) {
   b.fill(8, 3, 1, 'tile_2x2', accent, 'surface', 2)
   for (const x of [-4.5, 4.5]) b.fill(1, 4, 3, 'brick_1x2', accent, 'free', 1)
   b.fill(10, 1, 3, 'brick_2x2', accent, 'free', 2)
-  for (const x of [-3, 0, 3]) b.add('brick_2x2', x, 4, -1.4, color, 'surface')
+  for (const x of [-3, 0, 3]) b.add('brick_2x2', x, 3, -1.4, color, 'surface')
   for (const x of [-3.5, 3.5]) b.add('round_2x2', x, 0, 1.5, COLORS.brown, 'floor')
   return result(b, 'sofa', String(options.name || 'Sofa'), 10, 4, 7)
 }
@@ -64,18 +64,18 @@ function coffeeTable(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.reddishBrown)
   const top = String(options.top || COLORS.brown)
   const b = new Builder(color)
-  b.fill(8, 5, 1, 'brick_2x2', color, 'free', 2.5)
-  b.fill(8, 5, 1, 'tile_2x4', top, 'surface', 3.5)
+  b.fill(8, 5, 1, 'brick_2x2', color, 'free', 1)
+  b.fill(8, 5, 1, 'tile_2x4', top, 'surface', 2)
   for (const x of [-2.5, 2.5]) for (const z of [-1.5, 1.5]) b.add('brick_1x1', x, 0, z, color, 'floor')
-  b.fill(5, 1, 1, 'brick_1x4', color, 'free', 1.2)
+  b.fill(5, 1, 1, 'brick_1x4', color, 'free', 1)
   return result(b, 'coffee-table', String(options.name || 'Coffee table'), 8, 5, 4)
 }
 
 function sideTable(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.brown)
   const b = new Builder(color)
-  b.fill(3, 3, 1, 'brick_2x2', color, 'free', 2.5)
-  b.fill(3, 3, 1, 'tile_2x2', COLORS.tan, 'surface', 3.5)
+  b.fill(3, 3, 1, 'brick_2x2', color, 'free', 1)
+  b.fill(3, 3, 1, 'tile_2x2', COLORS.tan, 'surface', 2)
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.add('brick_1x1', x, 0, z, color, 'floor')
   return result(b, 'side-table', String(options.name || 'Side table'), 3, 3, 4)
 }
@@ -100,7 +100,7 @@ function sideboard(options: Record<string, unknown> = {}) {
   const b = new Builder(color)
   b.fill(8, 2, 3, 'brick_2x2', color, 'floor')
   b.fill(8, 2, 1, 'tile_2x4', COLORS.brown, 'surface', 3)
-  for (const x of [-2.5, 0, 2.5]) b.add('tile_1x2', x, 1.5, -1.05, COLORS.gold, 'free')
+  for (const x of [-2.5, 0, 2.5]) b.add('tile_1x2', x, 1.5, -1.05, COLORS.gold, 'surface')
   return result(b, 'sideboard', String(options.name || 'Sideboard'), 8, 2, 4)
 }
 
@@ -188,7 +188,7 @@ function christmasTree(options: Record<string, unknown> = {}) {
   b.fill(3, 3, 1, 'round_2x2', green, 'free', 2)
   b.fill(2, 2, 1, 'round_2x2', green, 'free', 3)
   b.add('round_2x2', 0, 4, 0, green, 'free')
-  for (const [x, y, z, color] of [[-2, 2, 0, red], [2, 2, 0, gold], [0, 3, -2, red], [0, 3, 2, gold], [-1, 4, 0, red], [1, 4, 0, gold]] as const) b.add('round_2x2', x, y, z, color, 'free')
+  for (const [x, y, z, color] of [[-2, 2, 0, red], [2, 2, 0, gold], [0, 3, -2, red], [0, 3, 2, gold], [-1, 4, 0, red], [1, 4, 0, gold]] as const) b.add('round_2x2', x, y, z, color, 'surface')
   return result(b, 'christmas-tree', String(options.name || 'Christmas tree'), 7, 7, 6)
 }
 
