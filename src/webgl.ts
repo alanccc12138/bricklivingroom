@@ -152,6 +152,60 @@ class LivingRoomWebgl {
     })
   }
 
+  private wedgeGeometry(width: number, height: number, depth: number) {
+    const x = width / 2
+    const y = height / 2
+    const z = depth / 2
+    const vertices = new Float32Array([
+      -x, -y, -z, x, -y, -z, -x, y, -z,
+      -x, -y, z, x, -y, z, -x, y, z,
+    ])
+    const indices = [0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 2, 3, 0]
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3))
+    geometry.setIndex(indices)
+    geometry.computeVertexNormals()
+    return geometry
+  }
+
+  private archGeometry(width: number, height: number, depth: number) {
+    const shape = new THREE.Shape()
+    const x = width / 2
+    const y = height / 2
+    shape.moveTo(-x, -y)
+    shape.lineTo(x, -y)
+    shape.lineTo(x, y * 0.15)
+    shape.absarc(0, y * 0.15, x, 0, Math.PI, false)
+    shape.lineTo(-x, -y)
+    const hole = new THREE.Path()
+    const holeX = Math.max(0.12, x * 0.48)
+    hole.moveTo(-holeX, -y)
+    hole.lineTo(holeX, -y)
+    hole.lineTo(holeX, y * 0.05)
+    hole.absarc(0, y * 0.05, holeX, 0, Math.PI, false)
+    hole.lineTo(-holeX, -y)
+    shape.holes.push(hole)
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, steps: 1 })
+    geometry.translate(0, 0, -depth / 2)
+    return geometry
+  }
+
+  private partGeometry(part: ReturnType<typeof getPart>) {
+    const [width, height, depth] = part.size
+    if (part.shape === 'cylinder') return new THREE.CylinderGeometry(Math.min(width, depth) * 0.48, Math.min(width, depth) * 0.48, height, 24)
+    if (part.shape === 'wedge') return this.wedgeGeometry(width, height, depth)
+    if (part.shape === 'leaf') {
+      const geometry = new THREE.SphereGeometry(0.5, 16, 10)
+      geometry.scale(width, height, depth)
+      return geometry
+    }
+    if (part.shape === 'shade') return new THREE.CylinderGeometry(Math.min(width, depth) * 0.5, Math.min(width, depth) * 0.22, height, 24, 1, false)
+    if (part.shape === 'arch') return this.archGeometry(width, height, depth)
+    if (part.shape === 'cone') return new THREE.ConeGeometry(Math.min(width, depth) * 0.48, height, 20)
+    const radius = Math.min(0.09, Math.min(...part.size) * 0.12)
+    return new RoundedBoxGeometry(width, height, depth, 2, radius)
+  }
+
   private addStuds(part: ReturnType<typeof getPart>, brick: RoomScene['bricks'][number], group: THREE.Group) {
     if (!this.showStuds || !part.studded) return
     const rotated = brick.rotation % 180 !== 0
@@ -200,9 +254,7 @@ class LivingRoomWebgl {
 
   private addBrick(scene: RoomScene, brick: RoomScene['bricks'][number], group: THREE.Group) {
     const part = getPart(brick.partId)
-    const size: [number, number, number] = part.size
-    const radius = Math.min(0.09, Math.min(...size) * 0.12)
-    const mesh = new THREE.Mesh(new RoundedBoxGeometry(size[0], size[1], size[2], 2, radius), this.material(brick.color))
+    const mesh = new THREE.Mesh(this.partGeometry(part), this.material(brick.color))
     mesh.position.set(...brick.position)
     mesh.rotation.y = THREE.MathUtils.degToRad(brick.rotation)
     mesh.castShadow = true

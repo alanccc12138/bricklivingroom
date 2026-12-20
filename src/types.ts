@@ -12,6 +12,7 @@ export type AxisRotation = 0 | 90 | 180 | 270
 export type Vec3 = [number, number, number]
 export type BrickSize = [number, number, number]
 export type BrickColor = string
+export type PartShape = 'box' | 'cylinder' | 'wedge' | 'leaf' | 'shade' | 'arch' | 'cone'
 
 export type MountKind = 'floor' | 'surface' | 'wall' | 'free'
 export type RoomWall = 'back' | 'front' | 'left' | 'right'
@@ -113,6 +114,8 @@ export interface PartDefinition {
   name: string
   size: BrickSize
   category: 'brick' | 'plate' | 'tile' | 'panel' | 'round' | 'decor'
+  /** Procedural geometry owned by this repository. No external mesh is required. */
+  shape?: PartShape
   studded?: boolean
   wallMountable?: boolean
 }

@@ -1,5 +1,18 @@
 import type { BrickColor, PartDefinition } from './types.js'
 
+/**
+ * Original, procedural part library for bricklivingroom.
+ *
+ * The repository stores dimensions and shape recipes as source code. It does
+ * not ship third-party meshes, logos, or downloaded geometry files.
+ */
+export const PART_LIBRARY = {
+  id: 'bricklivingroom-original',
+  version: '0.2.0',
+  license: 'MIT',
+  geometry: 'procedural',
+} as const
+
 export const COLORS: Record<string, BrickColor> = {
   tan: '#c89462',
   darkTan: '#85543b',
@@ -24,24 +37,45 @@ export const COLORS: Record<string, BrickColor> = {
 export const PARTS: Record<string, PartDefinition> = {
   brick_1x1: { id: 'brick_1x1', name: 'Brick 1 x 1', size: [1, 1, 1], category: 'brick', studded: true },
   brick_1x2: { id: 'brick_1x2', name: 'Brick 1 x 2', size: [1, 1, 2], category: 'brick', studded: true },
+  brick_1x3: { id: 'brick_1x3', name: 'Brick 1 x 3', size: [1, 1, 3], category: 'brick', studded: true },
   brick_1x4: { id: 'brick_1x4', name: 'Brick 1 x 4', size: [1, 1, 4], category: 'brick', studded: true },
+  brick_1x6: { id: 'brick_1x6', name: 'Brick 1 x 6', size: [1, 1, 6], category: 'brick', studded: true },
   brick_2x2: { id: 'brick_2x2', name: 'Brick 2 x 2', size: [2, 1, 2], category: 'brick', studded: true },
+  brick_2x3: { id: 'brick_2x3', name: 'Brick 2 x 3', size: [2, 1, 3], category: 'brick', studded: true },
   brick_2x4: { id: 'brick_2x4', name: 'Brick 2 x 4', size: [2, 1, 4], category: 'brick', studded: true },
   brick_2x6: { id: 'brick_2x6', name: 'Brick 2 x 6', size: [2, 1, 6], category: 'brick', studded: true },
+  brick_2x8: { id: 'brick_2x8', name: 'Brick 2 x 8', size: [2, 1, 8], category: 'brick', studded: true },
+  plate_1x1: { id: 'plate_1x1', name: 'Plate 1 x 1', size: [1, 0.33, 1], category: 'plate', studded: true },
   plate_1x2: { id: 'plate_1x2', name: 'Plate 1 x 2', size: [1, 0.33, 2], category: 'plate', studded: true },
+  plate_1x4: { id: 'plate_1x4', name: 'Plate 1 x 4', size: [1, 0.33, 4], category: 'plate', studded: true },
   plate_2x2: { id: 'plate_2x2', name: 'Plate 2 x 2', size: [2, 0.33, 2], category: 'plate', studded: true },
+  plate_2x3: { id: 'plate_2x3', name: 'Plate 2 x 3', size: [2, 0.33, 3], category: 'plate', studded: true },
   plate_2x4: { id: 'plate_2x4', name: 'Plate 2 x 4', size: [2, 0.33, 4], category: 'plate', studded: true },
   plate_2x6: { id: 'plate_2x6', name: 'Plate 2 x 6', size: [2, 0.33, 6], category: 'plate', studded: true },
+  plate_4x4: { id: 'plate_4x4', name: 'Plate 4 x 4', size: [4, 0.33, 4], category: 'plate', studded: true },
+  tile_1x1: { id: 'tile_1x1', name: 'Tile 1 x 1', size: [1, 0.33, 1], category: 'tile' },
   tile_1x2: { id: 'tile_1x2', name: 'Tile 1 x 2', size: [1, 0.33, 2], category: 'tile' },
+  tile_1x4: { id: 'tile_1x4', name: 'Tile 1 x 4', size: [1, 0.33, 4], category: 'tile' },
   tile_2x2: { id: 'tile_2x2', name: 'Tile 2 x 2', size: [2, 0.33, 2], category: 'tile' },
   tile_2x4: { id: 'tile_2x4', name: 'Tile 2 x 4', size: [2, 0.33, 4], category: 'tile' },
+  tile_2x6: { id: 'tile_2x6', name: 'Tile 2 x 6', size: [2, 0.33, 6], category: 'tile' },
+  tile_4x4: { id: 'tile_4x4', name: 'Tile 4 x 4', size: [4, 0.33, 4], category: 'tile' },
+  panel_1x2: { id: 'panel_1x2', name: 'Panel 1 x 2', size: [1, 2, 2], category: 'panel' },
   panel_1x4: { id: 'panel_1x4', name: 'Panel 1 x 4', size: [1, 3, 4], category: 'panel' },
+  panel_2x2: { id: 'panel_2x2', name: 'Panel 2 x 2', size: [2, 3, 2], category: 'panel' },
   panel_2x4: { id: 'panel_2x4', name: 'Panel 2 x 4', size: [2, 3, 4], category: 'panel' },
-  round_2x2: { id: 'round_2x2', name: 'Round 2 x 2', size: [2, 1, 2], category: 'round', studded: true },
-  round_4x4: { id: 'round_4x4', name: 'Round 4 x 4', size: [4, 1, 4], category: 'round', studded: true },
-  wedge_2x4: { id: 'wedge_2x4', name: 'Wedge 2 x 4', size: [2, 1, 4], category: 'decor' },
-  plant_leaf: { id: 'plant_leaf', name: 'Plant leaf', size: [2, 1, 2], category: 'decor' },
-  lamp_shade: { id: 'lamp_shade', name: 'Lamp shade', size: [3, 2, 3], category: 'round' },
+  round_1x1: { id: 'round_1x1', name: 'Round 1 x 1', size: [1, 1, 1], category: 'round', shape: 'cylinder', studded: true },
+  round_2x2: { id: 'round_2x2', name: 'Round 2 x 2', size: [2, 1, 2], category: 'round', shape: 'cylinder', studded: true },
+  round_3x3: { id: 'round_3x3', name: 'Round 3 x 3', size: [3, 1, 3], category: 'round', shape: 'cylinder', studded: true },
+  round_4x4: { id: 'round_4x4', name: 'Round 4 x 4', size: [4, 1, 4], category: 'round', shape: 'cylinder', studded: true },
+  wedge_1x2: { id: 'wedge_1x2', name: 'Wedge 1 x 2', size: [1, 1, 2], category: 'decor', shape: 'wedge' },
+  wedge_2x4: { id: 'wedge_2x4', name: 'Wedge 2 x 4', size: [2, 1, 4], category: 'decor', shape: 'wedge' },
+  slope_2x2: { id: 'slope_2x2', name: 'Slope 2 x 2', size: [2, 1, 2], category: 'decor', shape: 'wedge' },
+  arch_1x4: { id: 'arch_1x4', name: 'Arch 1 x 4', size: [1, 3, 4], category: 'decor', shape: 'arch' },
+  cone_1x1: { id: 'cone_1x1', name: 'Cone 1 x 1', size: [1, 1, 1], category: 'decor', shape: 'cone' },
+  leaf_1x2: { id: 'leaf_1x2', name: 'Leaf 1 x 2', size: [1, 0.5, 2], category: 'decor', shape: 'leaf' },
+  plant_leaf: { id: 'plant_leaf', name: 'Plant leaf', size: [2, 1, 2], category: 'decor', shape: 'leaf' },
+  lamp_shade: { id: 'lamp_shade', name: 'Lamp shade', size: [3, 2, 3], category: 'round', shape: 'shade' },
 }
 
 export function getPart(partId: string): PartDefinition {

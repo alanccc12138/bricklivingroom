@@ -25,6 +25,10 @@ function rect(x: number, y: number, w: number, h: number, fill: string, stroke =
   return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + Math.max(0, w).toFixed(1) + '" height="' + Math.max(0, h).toFixed(1) + '" rx="1" fill="' + escapeXml(fill) + '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '" opacity="' + opacity + '" />'
 }
 
+function ellipse(cx: number, cy: number, rx: number, ry: number, fill: string, stroke = '#4b4038', opacity = 1, strokeWidth = 0.7) {
+  return '<ellipse cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" rx="' + Math.max(0, rx).toFixed(1) + '" ry="' + Math.max(0, ry).toFixed(1) + '" fill="' + escapeXml(fill) + '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '" opacity="' + opacity + '" />'
+}
+
 type Projection = (x: number, y: number, z: number) => [number, number]
 type CameraName = 'isometric' | 'top' | 'front'
 
@@ -129,6 +133,7 @@ function makeCameraContext(scene: RoomScene, width: number, height: number, came
 
 function brickSvg(brick: Brick, context: CameraContext, options: RenderOptions) {
   const bounds = brickBounds(brick)
+  const part = getPart(brick.partId)
   const p000 = context.project(bounds.minX, bounds.minY, bounds.minZ)
   const p100 = context.project(bounds.maxX, bounds.minY, bounds.minZ)
   const p010 = context.project(bounds.minX, bounds.maxY, bounds.minZ)
@@ -138,6 +143,27 @@ function brickSvg(brick: Brick, context: CameraContext, options: RenderOptions) 
   const p011 = context.project(bounds.minX, bounds.maxY, bounds.maxZ)
   const p111 = context.project(bounds.maxX, bounds.maxY, bounds.maxZ)
   const color = brick.color
+  if (part.shape === 'cylinder' || part.shape === 'shade' || part.shape === 'leaf') {
+    const centerX = (bounds.minX + bounds.maxX) / 2
+    const centerZ = (bounds.minZ + bounds.maxZ) / 2
+    const top = context.project(centerX, bounds.maxY, centerZ)
+    const bottom = context.project(centerX, bounds.minY, centerZ)
+    const xRadiusPoint = context.project(bounds.maxX, bounds.maxY, centerZ)
+    const zRadiusPoint = context.project(centerX, bounds.maxY, bounds.maxZ)
+    const rx = Math.max(1, Math.abs(xRadiusPoint[0] - top[0]))
+    const ry = Math.max(1, Math.abs(zRadiusPoint[1] - top[1]))
+    if (context.camera === 'top') return ellipse(top[0], top[1], rx, ry, color, '#56483f', 1, 0.55)
+    if (context.camera === 'front') return rect(Math.min(p010[0], p110[0]), Math.min(p010[1], p000[1]), Math.abs(p110[0] - p010[0]), Math.abs(p000[1] - p010[1]), color, '#56483f', 1, 0.55)
+    const side = polygon([p010, p110, p100, p000], shade(color, 0.78), '#4b4038', 1, 0.55)
+    return side + ellipse(top[0], top[1], rx, ry, shade(color, 1.08), '#4b4038', 1, 0.55)
+  }
+  if (part.shape === 'cone') {
+    const centerX = (bounds.minX + bounds.maxX) / 2
+    const centerZ = (bounds.minZ + bounds.maxZ) / 2
+    const apex = context.project(centerX, bounds.maxY, centerZ)
+    if (context.camera === 'top') return ellipse(context.project(centerX, bounds.minY, centerZ)[0], context.project(centerX, bounds.minY, centerZ)[1], Math.abs(p111[0] - p000[0]) / 2, Math.abs(p111[1] - p000[1]) / 2, color, '#56483f', 1, 0.55)
+    return polygon([p000, p100, apex], color, '#4b4038', 1, 0.55) + polygon([p001, p101, apex], shade(color, 0.78), '#4b4038', 1, 0.55)
+  }
   if (context.camera === 'top') {
     const minX = Math.min(p000[0], p111[0]), minY = Math.min(p000[1], p111[1])
     return rect(minX, minY, Math.abs(p111[0] - p000[0]), Math.abs(p111[1] - p000[1]), color, '#56483f', 1, 0.55)
@@ -149,7 +175,6 @@ function brickSvg(brick: Brick, context: CameraContext, options: RenderOptions) 
   let output = polygon([p010, p110, p111, p011], shade(color, 1.1), '#4b4038', 1, 0.55)
   output += polygon([p010, p011, p001, p000], shade(color, 0.7), '#4b4038', 1, 0.55)
   output += polygon([p110, p111, p101, p100], shade(color, 0.84), '#4b4038', 1, 0.55)
-  const part = getPart(brick.partId)
   if (part.studded && options.showStuds) {
     const partWidth = Math.max(1, Math.floor(bounds.maxX - bounds.minX))
     const partDepth = Math.max(1, Math.floor(bounds.maxZ - bounds.minZ))

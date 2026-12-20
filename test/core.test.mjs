@@ -4,6 +4,7 @@ import { createBlankScene, SceneEngine } from '../dist/src/engine.js'
 import { renderSceneSvg } from '../dist/src/renderer.js'
 import { editorHtml } from '../dist/src/editor.js'
 import { AgentSession } from '../dist/src/agent.js'
+import { listParts, PART_LIBRARY } from '../dist/src/catalog.js'
 
 test('blank scene has an explicit editable hierarchy', () => {
   const engine = new SceneEngine()
@@ -67,6 +68,14 @@ test('renderer and editor deliver usable local artifacts', () => {
   assert.match(editorHtml(), /id="webgl"/)
   assert.match(editorHtml(), /brickWebgl/)
   assert.match(editorHtml(), /src="\/webgl\.js"/)
+})
+
+test('part library is original, searchable and shape-aware', () => {
+  assert.equal(PART_LIBRARY.id, 'bricklivingroom-original')
+  assert.equal(PART_LIBRARY.license, 'MIT')
+  assert.ok(listParts('wedge').some((part) => part.shape === 'wedge'))
+  assert.ok(listParts('round').some((part) => part.shape === 'cylinder'))
+  assert.ok(listParts('leaf').some((part) => part.shape === 'leaf'))
 })
 
 test('agent loop is bounded and emits every round', async () => {

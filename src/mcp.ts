@@ -6,7 +6,7 @@ import * as z from 'zod/v4'
 import { createBlankScene, SceneEngine } from './engine.js'
 import { listElementTemplates } from './templates.js'
 import { listRoomTemplates } from './room-templates.js'
-import { listParts } from './catalog.js'
+import { listParts, PART_LIBRARY } from './catalog.js'
 import { renderScenePng } from './renderer.js'
 import type { AxisRotation, ElementKind, RoomScene } from './types.js'
 
@@ -47,6 +47,10 @@ export function createLivingRoomMcp(engine: SceneEngine) {
     description: 'Search the primitive brick palette. Use this when a template is insufficient and you need to edit individual bricks.',
     inputSchema: { query: z.string().optional().describe('Part id, name, or category filter') },
   }, async ({ query }) => textResult(listParts(query || '')))
+
+  server.registerTool('get_part_library', {
+    description: 'Read the provenance, license and procedural-geometry metadata for the built-in original part library.',
+  }, async () => textResult(PART_LIBRARY))
 
   server.registerTool('place_element', {
     description: 'Place one complete living-room element from a template. Prefer this tool for sofas, tables, decorations, and holiday items because it creates a coherent editable brick assembly.',

@@ -62,6 +62,12 @@ The editor supports the operations needed for a normal build.
 
 The browser canvas uses a small Three.js renderer so the room reads as a LEGO-style model rather than a flat diagram. Bricks have rounded edges, plastic highlights, visible studs, soft shadows and orbit controls. Select an element directly in the 3D view, drag to orbit, and use the wheel to zoom. The isometric, top and front buttons change the WebGL camera as well as the export view. SVG and PNG rendering remain available for deterministic exports, tests and environments without WebGL.
 
+## Original part library
+
+The built-in parts are authored in `src/catalog.ts` under the `bricklivingroom-original` library. Dimensions are expressed in studs and every 3D shape is generated procedurally by the renderer. The library includes bricks, plates, tiles, panels, cylinders, wedges, slopes, arches, cones, leaves and lamp shades. It does not depend on downloaded LEGO or LDraw meshes, brand artwork, or third-party geometry files. The catalog and source code are covered by this repository's MIT license.
+
+MCP `list_parts` returns the library id, version, geometry mode and matching part definitions so an Agent can choose a part without guessing at external asset names.
+
 Every accepted operation is passed through `SceneEngine`, so the browser editor does not have a second, weaker ruleset.
 
 To open an existing scene, set `BRICKLIVINGROOM_SCENE`.
