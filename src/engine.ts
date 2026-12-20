@@ -95,7 +95,7 @@ export class SceneEngine {
       const [localX, localZ] = rotateXZ(source.position[0], source.position[2], rotation)
       const id = elementId + '-brick-' + String(index + 1).padStart(3, '0')
       brickIds.push(id)
-      const normalizedSource = { ...source, elementId, assemblyId: elementId }
+      const normalizedSource = { ...source, elementId }
       return { ...normalizedSource, id, position: [options.x + localX, source.position[1], options.z + localZ] as [number, number, number], rotation: ((source.rotation + rotation) % 360) as AxisRotation }
     })
     const element: LivingRoomElement = { id: elementId, kind, role: template.role || roleForKind(kind), name: options.name || template.name, brickIds, position: [options.x, options.z], rotation, style: options.style, setId: options.setId, templateId: kind, parentElementId: options.parentElementId, notes: options.notes }
