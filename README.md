@@ -88,7 +88,6 @@ The first templates are deliberately complete starting points.
 - `modern-family`
 - `victorian-reading-room`
 - `christmas-gathering`
-- `photo-reference`
 
 Templates include room dimensions, palette, furniture placement, architecture, sets and decorations. They are starting layouts rather than immutable output. A user or Agent can move, remove, recolour and add details after applying one.
 
@@ -181,7 +180,7 @@ Generate three deterministic review cases with one, three and five reference vie
 npm run photo-fixtures
 ```
 
-The command writes `out/photo-sets/` with the three broad style cases and `living-room-reference`. Each case contains the reference PNGs, MCP reconstruction PNGs, both scene documents, a manifest and a report. The fixture agent talks to the MCP server through an in-memory transport and follows the same tool sequence a host Agent uses. The reference case keeps two sofas, an oval coffee table, a wall shelf and a floor book visible so renderer changes can be reviewed against the attached sparse-room composition.
+The command writes `out/photo-sets/` with the three broad style cases and a fixture-only `living-room-reference` case. Each case contains the reference PNGs, MCP reconstruction PNGs, both scene documents, a manifest and a report. The fixture agent talks to the MCP server through an in-memory transport and follows the same tool sequence a host Agent uses. The reference case keeps two sofas, an oval coffee table, a wall shelf and a floor book visible so renderer changes can be reviewed against the attached sparse-room composition. It is a renderer test fixture and is not exposed as a user room template.
 
 The report includes a deterministic structural score based on element coverage, collision status and brick detail. These fixtures are a repeatable engineering gate for an 80-point target. Visual review remains the final acceptance step because the score does not replace a human comparison with real photographs.
 

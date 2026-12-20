@@ -47,10 +47,6 @@ test('templates produce detailed collision-aware scenes', () => {
     assert.equal(engine.validate().ok, true)
     assert.equal(engine.validate().issues.some((issue) => issue.severity === 'error'), false)
   }
-  const reference = new SceneEngine()
-  assert.equal(reference.applyRoomTemplate('photo-reference').ok, true)
-  assert.equal(reference.scene.elements.length, 5)
-  assert.equal(reference.validate().ok, true)
 })
 
 test('surface decorations and rugs are intentional overlap cases', () => {

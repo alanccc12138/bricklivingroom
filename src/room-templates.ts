@@ -104,22 +104,6 @@ export const ROOM_TEMPLATES: Record<string, RoomTemplateDefinition> = {
       { name: 'Architecture', itemIndexes: [12] },
     ],
   },
-  'photo-reference': {
-    id: 'photo-reference', name: 'Photo reference living room', description: 'A sparse two-sofa room tuned to the attached photo reference with an oval coffee table, a wall shelf and a single book on the floor.', style: 'photo-reference',
-    room: { width: 28, depth: 20, height: 14, walls: ['back', 'right'], floorColor: '#b9825b', wallColor: '#dfd0b8' },
-    items: [
-      { kind: 'sofa', x: -7, z: -3, rotation: 90, color: '#d0a875', style: { accent: '#ad7d4e' }, name: 'Cream sofa', set: 'seating' },
-      { kind: 'sofa', x: 5, z: -7, rotation: 0, color: '#513123', style: { accent: '#2d1b15' }, name: 'Brown sofa', set: 'seating' },
-      { kind: 'coffee-table', x: 0, z: 0, color: '#2d1b15', style: { top: '#513123' }, name: 'Oval coffee table', set: 'coffee zone' },
-      { kind: 'wall-shelf', x: 6, z: -10.2, rotation: 0, color: '#2d1b15', style: { accent: '#513123' }, name: 'Wall shelf', set: 'architecture' },
-      { kind: 'book', x: -5, z: 3, color: '#2d1b15', style: { accent: '#d1a34e' }, name: 'Book on floor', set: 'decoration' },
-    ],
-    sets: [
-      { name: 'Seating', itemIndexes: [0, 1] },
-      { name: 'Coffee zone', itemIndexes: [2] },
-      { name: 'Architecture', itemIndexes: [3] },
-    ],
-  },
 }
 
 export function listRoomTemplates() {

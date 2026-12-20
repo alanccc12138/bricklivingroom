@@ -73,6 +73,18 @@ const cases: PhotoSetCase[] = [
   },
 ]
 
+const photoReferenceRoom = { width: 28, depth: 20, height: 14, walls: ['back', 'right'] as Array<'back' | 'right'>, floorColor: '#b9825b', wallColor: '#dfd0b8' }
+
+function photoReferenceElements(): Array<{ kind: ElementKind; x: number; z: number; rotation?: 0 | 90 | 180 | 270; color?: string; style?: Record<string, string | number | boolean>; name: string }> {
+  return [
+    { kind: 'sofa', x: -7, z: -3, rotation: 90, color: '#d0a875', style: { accent: '#ad7d4e' }, name: 'Cream sofa' },
+    { kind: 'sofa', x: 5, z: -7, rotation: 0, color: '#513123', style: { accent: '#2d1b15' }, name: 'Brown sofa' },
+    { kind: 'coffee-table', x: 0, z: 0, color: '#2d1b15', style: { top: '#513123' }, name: 'Oval coffee table' },
+    { kind: 'wall-shelf', x: 6, z: -10.2, rotation: 0, color: '#2d1b15', style: { accent: '#513123' }, name: 'Wall shelf' },
+    { kind: 'book', x: -5, z: 3, color: '#2d1b15', style: { accent: '#d1a34e' }, name: 'Book on floor' },
+  ]
+}
+
 function parseText(result: any) {
   const content = result.content as Array<{ type: string; text?: string }> | undefined
   const text = content?.find((block) => block.type === 'text')?.text
@@ -93,8 +105,8 @@ function imageFromTool(result: any) {
   return Buffer.from(image, 'base64')
 }
 
-async function startMcpEngine() {
-  const engine = new SceneEngine(createBlankScene())
+async function startMcpEngine(initialScene = createBlankScene()) {
+  const engine = new SceneEngine(initialScene)
   const server = createLivingRoomMcp(engine)
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const client = new Client({ name: 'bricklivingroom-photo-fixture-agent', version: '0.1.0' })
@@ -134,6 +146,15 @@ function score(reference: RoomScene, reconstruction: RoomScene) {
 }
 
 async function buildReference(photoCase: PhotoSetCase) {
+  if (photoCase.id === 'living-room-reference') {
+    const reference = new SceneEngine(createBlankScene(photoReferenceRoom))
+    const items = photoReferenceElements()
+    for (const item of items) {
+      const placed = reference.addElement(item.kind, item)
+      if (!placed.ok) throw new Error(`Could not build photo reference element ${item.name}: ${placed.message}`)
+    }
+    return reference
+  }
   const reference = new SceneEngine(createBlankScene())
   const applied = reference.applyRoomTemplate(photoCase.templateId, { replace: true })
   if (!applied.ok) throw new Error(applied.message)
@@ -142,12 +163,17 @@ async function buildReference(photoCase: PhotoSetCase) {
 }
 
 async function reconstructWithMcp(photoCase: PhotoSetCase) {
-  const { engine, server, client } = await startMcpEngine()
+  const isPhotoReference = photoCase.id === 'living-room-reference'
+  const { engine, server, client } = await startMcpEngine(isPhotoReference ? createBlankScene(photoReferenceRoom) : createBlankScene())
   try {
     await call(client, 'list_room_templates')
     await call(client, 'list_elements')
     await call(client, 'list_parts', { query: 'round' })
-    await call(client, 'apply_room_template', { templateId: photoCase.templateId, replace: true })
+    if (isPhotoReference) {
+      for (const item of photoReferenceElements()) await call(client, 'place_element', item)
+    } else {
+      await call(client, 'apply_room_template', { templateId: photoCase.templateId, replace: true })
+    }
     for (const extra of photoCase.extras) await call(client, 'place_element', extra)
     const validation = parseText(await call(client, 'inspect_collisions'))
     if (!validation.ok) throw new Error(`MCP reconstruction has hard collisions for ${photoCase.id}.`)
@@ -194,7 +220,9 @@ async function main() {
       photoCount: photoCase.views.length,
       photos: photoManifest,
       reconstruction: score(referenceScene, reconstructionScene),
-      mcpSequence: ['list_room_templates', 'list_elements', 'list_parts', 'apply_room_template', 'place_element*', 'inspect_collisions', 'render_room', 'save_scene'],
+      mcpSequence: photoCase.id === 'living-room-reference'
+        ? ['list_room_templates', 'list_elements', 'list_parts', 'place_element*', 'inspect_collisions', 'render_room', 'save_scene']
+        : ['list_room_templates', 'list_elements', 'list_parts', 'apply_room_template', 'place_element*', 'inspect_collisions', 'render_room', 'save_scene'],
     }
     await writeFile(join(directory, 'manifest.json'), JSON.stringify({ ...report, observations: photoCase.extras }, null, 2))
     await writeFile(join(directory, 'reconstruction.scene.json'), JSON.stringify(savedScene, null, 2))
