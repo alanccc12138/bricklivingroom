@@ -23,7 +23,7 @@ element set
 room template
 ```
 
-Everything in a room is an `element`. This includes sofas, windows, fireplaces, rugs, lamps, books, plants and seasonal decorations. An element is a named, editable group of bricks with a position, rotation, style and optional parent element.
+Everything in a room is an `element`. This includes sofas, doors, windows, wall shelves, fireplaces, rugs, lamps, books, plants and seasonal decorations. An element is a named, editable group of bricks with a position, rotation, style and optional parent element.
 
 The core owns the following decisions.
 
@@ -69,7 +69,7 @@ The browser canvas uses a Three.js renderer so the room reads as a LEGO-style mo
 
 ## Original part library
 
-The built-in parts are authored in `src/catalog.ts` under the `bricklivingroom-original` library. Dimensions are expressed in studs and every 3D shape is generated procedurally by the renderer. The library includes bricks, plates, tiles, panels, cylinders, wedges, slopes, arches, cones, leaves and lamp shades. It does not depend on downloaded LEGO or LDraw meshes, brand artwork, or third-party geometry files. The catalog and source code are covered by this repository's MIT license.
+The built-in parts are authored in `src/catalog.ts` under the `bricklivingroom-original` library. Dimensions are expressed in studs and every 3D shape is generated procedurally by the renderer. The library includes bricks, rounded furniture bricks, plates, tiles, window frames and sills, door panels and frames, table legs, panels, cylinders, wedges, slopes, arches, cones, leaves and lamp shades. It does not depend on downloaded LEGO or LDraw meshes, brand artwork, or third-party geometry files. The catalog and source code are covered by this repository's MIT license.
 
 MCP `list_parts` returns the library id, version, geometry mode and matching part definitions so an Agent can choose a part without guessing at external asset names.
 
@@ -88,6 +88,7 @@ The first templates are deliberately complete starting points.
 - `modern-family`
 - `victorian-reading-room`
 - `christmas-gathering`
+- `photo-reference`
 
 Templates include room dimensions, palette, furniture placement, architecture, sets and decorations. They are starting layouts rather than immutable output. A user or Agent can move, remove, recolour and add details after applying one.
 
@@ -180,7 +181,7 @@ Generate three deterministic review cases with one, three and five reference vie
 npm run photo-fixtures
 ```
 
-The command writes `out/photo-sets/` with `living-room-a`, `living-room-b` and `living-room-c`. Each case contains the reference PNGs, MCP reconstruction PNGs, both scene documents, a manifest and a report. The fixture agent talks to the MCP server through an in-memory transport and follows the same tool sequence a host Agent uses. The cases cover a modern family room, a Victorian reading room and a decorated Christmas room.
+The command writes `out/photo-sets/` with the three broad style cases and `living-room-reference`. Each case contains the reference PNGs, MCP reconstruction PNGs, both scene documents, a manifest and a report. The fixture agent talks to the MCP server through an in-memory transport and follows the same tool sequence a host Agent uses. The reference case keeps two sofas, an oval coffee table, a wall shelf and a floor book visible so renderer changes can be reviewed against the attached sparse-room composition.
 
 The report includes a deterministic structural score based on element coverage, collision status and brick detail. These fixtures are a repeatable engineering gate for an 80-point target. Visual review remains the final acceptance step because the score does not replace a human comparison with real photographs.
 

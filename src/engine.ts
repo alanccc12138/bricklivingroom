@@ -37,7 +37,7 @@ function failed(engine: SceneEngine, message: string, validation = engine.valida
 }
 
 function roleForKind(kind: ElementKind): ElementRole {
-  if (['window', 'curtain', 'fireplace', 'television'].includes(kind)) return 'architecture'
+  if (['window', 'door', 'wall-shelf', 'curtain', 'fireplace', 'television'].includes(kind)) return 'architecture'
   if (['sofa', 'armchair', 'coffee-table', 'side-table', 'bookcase', 'sideboard', 'lamp', 'floor-lamp', 'ottoman', 'media-console', 'plant', 'piano', 'cabinet', 'rug'].includes(kind)) return 'furniture'
   if (['christmas-tree', 'wreath', 'lights', 'gifts', 'stocking'].includes(kind)) return 'seasonal'
   return 'decoration'

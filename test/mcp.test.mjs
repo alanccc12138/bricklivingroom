@@ -25,7 +25,7 @@ test('MCP exposes the canonical part library and rendered room views', async () 
     const rendered = await client.callTool({ name: 'render_room', arguments: { camera: 'isometric', fit: 'content', width: 320, height: 240 } })
     assert.ok(rendered.content.some((block) => block.type === 'image' && block.mimeType === 'image/png'))
     const saved = JSON.parse(textBlock(await client.callTool({ name: 'save_scene', arguments: {} })))
-    assert.equal(saved.elements.length, 16)
+    assert.equal(saved.elements.length, 18)
   } finally {
     await client.close()
     await server.close()

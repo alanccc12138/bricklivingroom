@@ -12,7 +12,7 @@ export type AxisRotation = 0 | 90 | 180 | 270
 export type Vec3 = [number, number, number]
 export type BrickSize = [number, number, number]
 export type BrickColor = string
-export type PartShape = 'box' | 'cylinder' | 'wedge' | 'leaf' | 'shade' | 'arch' | 'cone'
+export type PartShape = 'box' | 'cylinder' | 'oval' | 'wedge' | 'leaf' | 'shade' | 'arch' | 'cone'
 
 export type MountKind = 'floor' | 'surface' | 'wall' | 'free'
 export type RoomWall = 'back' | 'front' | 'left' | 'right'
@@ -42,7 +42,7 @@ export interface Brick {
 
 export type ElementKind =
   | 'sofa' | 'armchair' | 'coffee-table' | 'side-table' | 'bookcase' | 'sideboard'
-  | 'fireplace' | 'window' | 'curtain' | 'rug' | 'lamp' | 'plant' | 'piano'
+  | 'fireplace' | 'window' | 'door' | 'wall-shelf' | 'curtain' | 'rug' | 'lamp' | 'plant' | 'piano'
   | 'floor-lamp' | 'ottoman' | 'media-console' | 'television' | 'cabinet' | 'custom' | 'christmas-tree' | 'wreath' | 'lights'
   | 'gifts' | 'stocking' | 'cushion' | 'book' | 'vase' | 'photo-frame' | 'clock'
   | 'wall-art'

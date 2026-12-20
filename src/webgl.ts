@@ -149,7 +149,7 @@ export class LivingRoomWebgl {
     return new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(color), roughness: 0.58, metalness: 0,
       clearcoat: 0.08, clearcoatRoughness: 0.45,
-      transparent: true, opacity: 0.68, depthWrite: false,
+      depthWrite: true,
     })
   }
 
@@ -194,6 +194,11 @@ export class LivingRoomWebgl {
   private partGeometry(part: ReturnType<typeof getPart>) {
     const [width, height, depth] = part.size
     if (part.shape === 'cylinder') return new THREE.CylinderGeometry(Math.min(width, depth) * 0.48, Math.min(width, depth) * 0.48, height, 24)
+    if (part.shape === 'oval') {
+      const geometry = new THREE.CylinderGeometry(0.5, 0.5, height, 32)
+      geometry.scale(width, 1, depth)
+      return geometry
+    }
     if (part.shape === 'wedge') return this.wedgeGeometry(width, height, depth)
     if (part.shape === 'leaf') {
       const geometry = new THREE.SphereGeometry(0.5, 16, 10)
@@ -236,26 +241,110 @@ export class LivingRoomWebgl {
     floor.position.set(0, -0.125, 0)
     floor.receiveShadow = true
     this.root.add(floor)
+    const plankMaterial = this.material(room.floorColor, 0.62)
+    plankMaterial.color.multiplyScalar(0.72)
+    for (let row = 0, z = -room.depth / 2 + 1; z < room.depth / 2; row++, z += 2) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1, room.width - 0.4), 0.035, 0.045), plankMaterial.clone())
+      seam.position.set(0, 0.016, z)
+      seam.receiveShadow = true
+      this.root.add(seam)
+      const offset = row % 2 ? 3 : 0
+      for (let x = -room.width / 2 + offset; x < room.width / 2; x += 6) {
+        const joint = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 1.95), plankMaterial.clone())
+        joint.position.set(x, 0.018, z - 1)
+        joint.receiveShadow = true
+        this.root.add(joint)
+      }
+    }
     const wallMaterial = this.wallMaterial(room.wallColor)
     const wallThickness = 0.25
     const wallHeight = room.height
-    const addWall = (position: [number, number, number], size: [number, number, number], opacity: number) => {
+    const trimMaterial = this.material('#c69a70', 0.52)
+    const seamMaterial = this.material(room.wallColor, 0.8)
+    seamMaterial.color.multiplyScalar(0.68)
+    const addWall = (position: [number, number, number], size: [number, number, number], opacity: number, openSide = false) => {
       const material = wallMaterial.clone()
-      material.opacity = opacity
+      if (openSide) {
+        material.transparent = true
+        material.opacity = opacity
+        material.depthWrite = false
+      } else {
+        material.color.multiplyScalar(opacity)
+      }
       const wall = new THREE.Mesh(new THREE.BoxGeometry(...size), material)
       wall.position.set(...position)
       wall.receiveShadow = true
       this.root.add(wall)
     }
-    if (room.walls.includes('back')) addWall([0, wallHeight / 2, -room.depth / 2], [room.width, wallHeight, wallThickness], 0.56)
-    if (room.walls.includes('front')) addWall([0, wallHeight / 2, room.depth / 2], [room.width, wallHeight, wallThickness], 0.3)
-    if (room.walls.includes('left')) addWall([-room.width / 2, wallHeight / 2, 0], [wallThickness, wallHeight, room.depth], 0.3)
-    if (room.walls.includes('right')) addWall([room.width / 2, wallHeight / 2, 0], [wallThickness, wallHeight, room.depth], 0.3)
+    const addBaseboard = (position: [number, number, number], size: [number, number, number]) => {
+      const board = new THREE.Mesh(new RoundedBoxGeometry(...size, 2, 0.035), trimMaterial.clone())
+      board.position.set(...position)
+      board.castShadow = true
+      board.receiveShadow = true
+      this.root.add(board)
+    }
+    const addWallSeams = (side: 'back' | 'front' | 'left' | 'right') => {
+      for (let y = 1; y < wallHeight; y += 1) {
+        const horizontal = side === 'back' || side === 'front'
+        const line = new THREE.Mesh(
+          new THREE.BoxGeometry(horizontal ? room.width - 0.2 : 0.025, 0.025, horizontal ? 0.025 : room.depth - 0.2),
+          seamMaterial.clone(),
+        )
+        line.position.set(
+          horizontal ? 0 : side === 'left' ? -room.width / 2 + 0.14 : room.width / 2 - 0.14,
+          y,
+          horizontal ? (side === 'back' ? -room.depth / 2 + 0.14 : room.depth / 2 - 0.14) : 0,
+        )
+        line.material.transparent = true
+        line.material.opacity = 0.26
+        line.renderOrder = 1
+        this.root.add(line)
+        const alongExtent = horizontal ? room.width : room.depth
+        const offset = y % 2 ? 0 : 2
+        for (let along = -alongExtent / 2 + offset; along < alongExtent / 2; along += 4) {
+          const joint = new THREE.Mesh(
+            new THREE.BoxGeometry(0.025, 0.95, 0.025),
+            seamMaterial.clone(),
+          )
+          joint.position.set(
+            horizontal ? along : side === 'left' ? -room.width / 2 + 0.145 : room.width / 2 - 0.145,
+            y - 0.5,
+            horizontal ? (side === 'back' ? -room.depth / 2 + 0.145 : room.depth / 2 - 0.145) : along,
+          )
+          joint.material.transparent = true
+          joint.material.opacity = 0.22
+          joint.renderOrder = 1
+          this.root.add(joint)
+        }
+      }
+    }
+    if (room.walls.includes('back')) {
+      addWall([0, wallHeight / 2, -room.depth / 2], [room.width, wallHeight, wallThickness], 0.9)
+      addBaseboard([0, 0.28, -room.depth / 2 + 0.14], [room.width - 0.2, 0.45, 0.18])
+      addWallSeams('back')
+    }
+    if (room.walls.includes('front')) {
+      addWall([0, wallHeight / 2, room.depth / 2], [room.width, wallHeight, wallThickness], 0.35)
+      addWallSeams('front')
+    }
+    if (room.walls.includes('left')) {
+      addWall([-room.width / 2, wallHeight / 2, 0], [wallThickness, wallHeight, room.depth], 0.12, true)
+      addBaseboard([-room.width / 2 + 0.14, 0.28, 0], [0.18, 0.45, room.depth - 0.2])
+      addWallSeams('left')
+    }
+    if (room.walls.includes('right')) {
+      addWall([room.width / 2, wallHeight / 2, 0], [wallThickness, wallHeight, room.depth], 0.12, true)
+      addBaseboard([room.width / 2 - 0.14, 0.28, 0], [0.18, 0.45, room.depth - 0.2])
+      addWallSeams('right')
+    }
   }
 
   private addBrick(scene: RoomScene, brick: RoomScene['bricks'][number], group: THREE.Group) {
     const part = getPart(brick.partId)
-    const mesh = new THREE.Mesh(this.partGeometry(part), this.material(brick.color))
+    const roughness = part.shape === 'oval' ? 0.68 : 0.36
+    const brickMaterial = this.material(brick.color, roughness)
+    if (part.shape === 'oval') brickMaterial.clearcoat = 0.04
+    const mesh = new THREE.Mesh(this.partGeometry(part), brickMaterial)
     mesh.position.set(...brick.position)
     mesh.rotation.y = THREE.MathUtils.degToRad(brick.rotation)
     mesh.castShadow = true
@@ -293,13 +382,13 @@ export class LivingRoomWebgl {
       const width = maxX - minX + 6
       const depth = maxZ - minZ + 6
       const height = maxY - minY + 5
-      this.orbit.radius = Math.max(18, Math.hypot(width, depth, height) * 1.3)
+      this.orbit.radius = Math.max(18, Math.hypot(width, depth, height) * 1.18)
       this.target.set((minX + maxX) / 2, Math.max(2.5, Math.min(maxY * 0.38, 6)), (minZ + maxZ) / 2)
       return
     }
     const { width, depth, height } = scene.room
     const diagonal = Math.hypot(width, depth, height)
-    this.orbit.radius = Math.max(34, diagonal * 1.28)
+    this.orbit.radius = Math.max(30, diagonal * 1.12)
     this.target.set(0, Math.max(2.5, Math.min(height * 0.32, 5.5)), 0)
   }
 

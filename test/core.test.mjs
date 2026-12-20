@@ -47,6 +47,10 @@ test('templates produce detailed collision-aware scenes', () => {
     assert.equal(engine.validate().ok, true)
     assert.equal(engine.validate().issues.some((issue) => issue.severity === 'error'), false)
   }
+  const reference = new SceneEngine()
+  assert.equal(reference.applyRoomTemplate('photo-reference').ok, true)
+  assert.equal(reference.scene.elements.length, 5)
+  assert.equal(reference.validate().ok, true)
 })
 
 test('surface decorations and rugs are intentional overlap cases', () => {
@@ -76,15 +80,17 @@ test('part library is original, searchable and shape-aware', () => {
   assert.ok(listParts('wedge').some((part) => part.shape === 'wedge'))
   assert.ok(listParts('round').some((part) => part.shape === 'cylinder'))
   assert.ok(listParts('leaf').some((part) => part.shape === 'leaf'))
+  assert.ok(listParts('oval').some((part) => part.shape === 'oval'))
 })
 
 test('living-room furniture catalog includes high-signal seating and lighting elements', () => {
   const ids = new Set(listElementTemplates().map((template) => template.id))
-  for (const id of ['floor-lamp', 'ottoman', 'media-console']) assert.ok(ids.has(id), id)
+  for (const id of ['floor-lamp', 'ottoman', 'media-console', 'door']) assert.ok(ids.has(id), id)
   const engine = new SceneEngine()
   assert.equal(engine.addElement('floor-lamp', { x: -10, z: 4 }).ok, true)
   assert.equal(engine.addElement('ottoman', { x: 6, z: 6 }).ok, true)
   assert.equal(engine.addElement('media-console', { x: 10, z: -8 }).ok, true)
+  assert.equal(engine.addElement('door', { x: 15.8, z: 0, rotation: 90 }).ok, true)
   assert.equal(engine.validate().ok, true)
 })
 

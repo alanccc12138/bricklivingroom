@@ -63,6 +63,14 @@ const cases: PhotoSetCase[] = [
       { kind: 'media-console', x: 10, z: -6, name: 'Holiday media console', color: '#2d1b15' },
     ],
   },
+  {
+    id: 'living-room-reference',
+    name: 'Photo reference living room',
+    templateId: 'photo-reference',
+    description: 'A visual regression fixture based on the attached sparse room reference with two sofas, an oval table and a wall shelf.',
+    views: [{ camera: 'isometric' }, { camera: 'top' }],
+    extras: [],
+  },
 ]
 
 function parseText(result: any) {

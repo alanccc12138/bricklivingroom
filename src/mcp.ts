@@ -11,7 +11,7 @@ import { renderScenePng } from './renderer.js'
 import type { AxisRotation, ElementKind, RoomScene } from './types.js'
 
 const elementKinds = [
-  'sofa', 'armchair', 'coffee-table', 'side-table', 'bookcase', 'sideboard', 'fireplace', 'window', 'curtain', 'rug', 'lamp', 'floor-lamp', 'ottoman', 'media-console', 'plant', 'piano', 'television', 'cabinet', 'custom',
+  'sofa', 'armchair', 'coffee-table', 'side-table', 'bookcase', 'sideboard', 'fireplace', 'window', 'door', 'wall-shelf', 'curtain', 'rug', 'lamp', 'floor-lamp', 'ottoman', 'media-console', 'plant', 'piano', 'television', 'cabinet', 'custom',
   'christmas-tree', 'wreath', 'lights', 'gifts', 'stocking', 'cushion', 'book', 'vase', 'photo-frame', 'clock', 'wall-art',
 ] as const
 

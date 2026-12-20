@@ -46,11 +46,14 @@ function sofa(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.tan)
   const accent = String(options.accent || COLORS.darkTan)
   const b = new Builder(color)
-  b.fill(10, 4, 2, 'brick_2x2', color)
+  b.fill(10, 4, 2, 'rounded_brick_2x2', color)
   b.fill(8, 3, 1, 'tile_2x2', accent, 'surface', 2)
-  for (const x of [-4.5, 4.5]) b.fillAt(x, 0, 1, 4, 3, 'brick_1x2', accent, 'free', 1)
+  for (const x of [-4.5, 4.5]) b.add('sofa_arm_1x4', x, 1, 0, accent, 'free')
   b.fillAt(0, -0.5, 10, 1, 2, 'brick_2x2', accent, 'free', 2)
-  for (const x of [-3, 0, 3]) b.add('brick_2x2', x, 2.33, 1.4, color, 'surface')
+  for (const x of [-3, 0, 3]) {
+    b.add('sofa_cushion_2x2', x, 2.33, 0.5, accent, 'surface')
+    b.add('sofa_back_2x2', x, 2.33, -1.45, color, 'free')
+  }
   for (const x of [-3.5, 3.5]) b.add('round_2x2', x, 0, 1.5, COLORS.brown, 'floor')
   return result(b, 'sofa', String(options.name || 'Sofa'), 10, 4, 7)
 }
@@ -59,11 +62,12 @@ function armchair(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.tan)
   const accent = String(options.accent || COLORS.reddishBrown)
   const b = new Builder(color)
-  b.fill(5, 4, 2, 'brick_1x2', color)
+  b.fill(5, 4, 2, 'rounded_brick_1x2', color)
   b.fill(3, 3, 1, 'tile_2x2', accent, 'surface', 2)
-  for (const x of [-2, 2]) b.fillAt(x, 0, 1, 4, 2, 'brick_1x2', accent, 'free', 1)
+  for (const x of [-2, 2]) b.add('armrest_1x3', x, 1, 0, accent, 'free')
   b.fillAt(0, -0.5, 5, 1, 2, 'brick_1x2', accent, 'free', 2)
-  b.add('brick_1x2', 0, 2.33, 1, color, 'surface')
+  b.add('sofa_cushion_2x2', 0, 2.33, 0.5, accent, 'surface')
+  b.add('sofa_back_2x2', 0, 2.33, -1.45, color, 'free')
   for (const x of [-1.8, 1.8]) b.add('round_2x2', x, 0, 1.5, COLORS.brown, 'floor')
   return result(b, 'armchair', String(options.name || 'Armchair'), 5, 4, 7)
 }
@@ -72,19 +76,17 @@ function coffeeTable(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.reddishBrown)
   const top = String(options.top || COLORS.brown)
   const b = new Builder(color)
-  b.fill(8, 5, 1, 'brick_2x2', color, 'free', 1)
-  b.fill(8, 5, 1, 'tile_2x4', top, 'surface', 2)
-  for (const x of [-2.5, 2.5]) for (const z of [-1.5, 1.5]) b.add('brick_1x1', x, 0, z, color, 'floor')
-  b.fill(5, 1, 1, 'brick_1x4', color, 'free', 1)
+  b.add('table_pedestal_2x2', 0, 0, 0, color, 'floor')
+  b.add('oval_table_top_8x4', 0, 2, 0, top, 'surface')
   return result(b, 'coffee-table', String(options.name || 'Coffee table'), 8, 5, 4)
 }
 
 function sideTable(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.brown)
   const b = new Builder(color)
-  b.fill(3, 3, 1, 'brick_2x2', color, 'free', 1)
+  b.fill(3, 3, 1, 'rounded_brick_2x2', color, 'free', 1)
   b.fill(3, 3, 1, 'tile_2x2', COLORS.tan, 'surface', 2)
-  for (const x of [-1, 1]) for (const z of [-1, 1]) b.add('brick_1x1', x, 0, z, color, 'floor')
+  for (const x of [-1, 1]) for (const z of [-1, 1]) b.add('table_leg_1x1', x, 0, z, color, 'floor')
   return result(b, 'side-table', String(options.name || 'Side table'), 3, 3, 4)
 }
 
@@ -106,7 +108,7 @@ function bookcase(options: Record<string, unknown> = {}) {
 function sideboard(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.darkBrown)
   const b = new Builder(color)
-  b.fill(8, 2, 3, 'brick_2x2', color, 'floor')
+  b.fill(8, 2, 3, 'rounded_brick_2x2', color, 'floor')
   b.fill(8, 2, 1, 'tile_2x4', COLORS.brown, 'surface', 3)
   for (const x of [-2.5, 0, 2.5]) b.add('tile_1x2', x, 1.5, -1.05, COLORS.gold, 'surface')
   return result(b, 'sideboard', String(options.name || 'Sideboard'), 8, 2, 4)
@@ -132,9 +134,33 @@ function window(options: Record<string, unknown> = {}) {
   const b = new Builder(frame)
   b.fill(8, 0.33, 1, 'window_glass_2x4', glass, 'wall', 2)
   for (const x of [-3.5, 3.5]) b.add('window_frame_1x5', x, 2, 0, frame, 'wall')
+  b.add('window_mullion_1x5', 0, 2, 0, frame, 'wall')
   b.fill(8, 0.33, 1, 'window_bar_2x5', frame, 'wall', 1.67)
   b.fill(8, 0.33, 1, 'window_bar_2x5', frame, 'wall', 6.67)
+  b.add('window_sill_9x1', 0, 1.33, 0, frame, 'wall')
   return result(b, 'window', String(options.name || 'Window'), 9, 1, 8)
+}
+
+function door(options: Record<string, unknown> = {}) {
+  const panel = String(options.panel || COLORS.darkBrown)
+  const frame = String(options.frame || COLORS.brown)
+  const handle = String(options.handle || COLORS.gold)
+  const b = new Builder(panel)
+  b.add('door_panel_4x6', 0, 1, 0, panel, 'wall')
+  b.add('door_frame_1x6', -2, 1, 0, frame, 'wall')
+  b.add('door_frame_1x6', 2, 1, 0, frame, 'wall')
+  b.add('door_header_4x1', 0, 7, 0, frame, 'wall')
+  b.add('door_handle_1x1', 1.1, 2.7, 0.33, handle, 'wall')
+  return result(b, 'door', String(options.name || 'Door'), 5, 1, 8)
+}
+
+function wallShelf(options: Record<string, unknown> = {}) {
+  const color = String(options.color || COLORS.darkBrown)
+  const accent = String(options.accent || COLORS.brown)
+  const b = new Builder(color)
+  b.add('shelf_panel_8x2', 0, 5, 0, color, 'wall')
+  for (const x of [-3, 3]) b.add('shelf_bracket_1x2', x, 3.5, 0, accent, 'wall')
+  return result(b, 'wall-shelf', String(options.name || 'Wall shelf'), 8, 2, 6)
 }
 
 function curtain(options: Record<string, unknown> = {}) {
@@ -181,7 +207,7 @@ function ottoman(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.tan)
   const top = String(options.top || COLORS.darkTan)
   const b = new Builder(color)
-  b.fill(3, 3, 2, 'brick_1x2', color, 'floor')
+  b.fill(3, 3, 2, 'rounded_brick_1x2', color, 'floor')
   b.fill(3, 3, 1, 'tile_2x2', top, 'surface', 2)
   for (const [x, z] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) b.add('round_1x1', x, 0, z, COLORS.brown, 'floor')
   return result(b, 'ottoman', String(options.name || 'Ottoman'), 3, 3, 4)
@@ -191,7 +217,7 @@ function mediaConsole(options: Record<string, unknown> = {}) {
   const color = String(options.color || COLORS.darkBrown)
   const accent = String(options.accent || COLORS.brown)
   const b = new Builder(color)
-  b.fill(10, 2, 2, 'brick_2x2', color, 'floor')
+  b.fill(10, 2, 2, 'rounded_brick_2x2', color, 'floor')
   b.fill(10, 2, 1, 'tile_2x4', accent, 'surface', 2)
   for (const x of [-3, 0, 3]) b.add('tile_1x2', x, 2.33, -1.05, COLORS.gold, 'surface')
   return result(b, 'media-console', String(options.name || 'Media console'), 10, 2, 4)
@@ -326,6 +352,8 @@ export const ELEMENT_TEMPLATES: Record<ElementKind, (options?: Record<string, un
   sideboard,
   fireplace,
   window,
+  door,
+  'wall-shelf': wallShelf,
   curtain,
   rug,
   lamp,
