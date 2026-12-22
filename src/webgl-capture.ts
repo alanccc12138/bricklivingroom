@@ -37,7 +37,7 @@ async function resolveWebglBundle() {
   throw new Error('The WebGL bundle is missing. Run `npm run build` before rendering a room.')
 }
 
-async function createCaptureServer(scene: RoomScene, bundlePath: string, options: Required<Pick<RenderOptions, 'camera' | 'fit'>>) {
+async function createCaptureServer(scene: RoomScene, bundlePath: string, options: Pick<RenderOptions, 'camera' | 'fit' | 'theta' | 'phi' | 'radius' | 'target'>) {
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url || '/', 'http://127.0.0.1')
@@ -72,7 +72,9 @@ async function createCaptureServer(scene: RoomScene, bundlePath: string, options
     server.close()
     throw new Error('Unable to determine the local WebGL capture port.')
   }
-  const query = new URLSearchParams({ camera: options.camera, fit: options.fit })
+  const query = new URLSearchParams({ camera: options.camera || 'isometric', fit: options.fit || 'room' })
+  for (const [key, value] of [['theta', options.theta], ['phi', options.phi], ['radius', options.radius]] as const) if (value !== undefined) query.set(key, String(value))
+  if (options.target) query.set('target', options.target.join(','))
   return { server, url: `http://127.0.0.1:${address.port}/?${query}` } satisfies CaptureServer
 }
 
@@ -165,7 +167,7 @@ export async function renderSceneWebglPng(scene: RoomScene, options: RenderOptio
   const profilePath = join(directory, 'profile')
   let captureServer: CaptureServer | undefined
   try {
-    captureServer = await createCaptureServer(scene, bundlePath, { camera, fit })
+    captureServer = await createCaptureServer(scene, bundlePath, { camera, fit, theta: options.theta, phi: options.phi, radius: options.radius, target: options.target })
     await runBrowser(browser, captureServer.url, screenshotPath, profilePath, width, height)
     const png = await readFile(screenshotPath)
     if (png.length < 1000) throw new Error('WebGL capture produced an invalid PNG.')

@@ -12,9 +12,9 @@ export type AxisRotation = 0 | 90 | 180 | 270
 export type Vec3 = [number, number, number]
 export type BrickSize = [number, number, number]
 export type BrickColor = string
-export type PartShape = 'box' | 'cylinder' | 'oval' | 'wedge' | 'leaf' | 'shade' | 'arch' | 'cone'
+export type PartShape = 'box' | 'cylinder' | 'oval' | 'wedge' | 'leaf' | 'shade' | 'arch' | 'cone' | 'scroll' | 'capsule' | 'pillow' | 'spindle'
 
-export type MountKind = 'floor' | 'surface' | 'wall' | 'free'
+export type MountKind = 'floor' | 'surface' | 'wall' | 'ceiling' | 'free'
 export type RoomWall = 'back' | 'front' | 'left' | 'right'
 
 export interface RoomDefinition {
@@ -41,11 +41,12 @@ export interface Brick {
 }
 
 export type ElementKind =
-  | 'sofa' | 'armchair' | 'coffee-table' | 'side-table' | 'bookcase' | 'sideboard'
+  | 'sofa' | 'sectional-sofa' | 'chaise-lounge' | 'armchair' | 'recliner' | 'coffee-table' | 'side-table' | 'round-pouf' | 'nesting-tables' | 'bar-cart' | 'console-table' | 'bookcase' | 'sideboard' | 'fireplace-bench' | 'window-seat' | 'piano-stool' | 'built-in-media-wall'
   | 'fireplace' | 'window' | 'door' | 'wall-shelf' | 'curtain' | 'rug' | 'lamp' | 'plant' | 'piano'
   | 'floor-lamp' | 'ottoman' | 'media-console' | 'television' | 'cabinet' | 'custom' | 'christmas-tree' | 'wreath' | 'lights'
   | 'gifts' | 'stocking' | 'cushion' | 'book' | 'vase' | 'photo-frame' | 'clock'
-  | 'wall-art'
+  | 'wall-art' | 'display-cabinet' | 'chandelier' | 'tablecloth' | 'top-hat' | 'wall-mirror' | 'throw' | 'tableware'
+  | 'urn' | 'plate' | 'figurine' | 'tea-cup'
 
 export type ElementRole = 'architecture' | 'furniture' | 'decoration' | 'seasonal'
 
@@ -57,6 +58,8 @@ export interface LivingRoomElement {
   brickIds: Id[]
   position: [number, number]
   rotation: AxisRotation
+  /** Vertical offset in brick layers, used for surface and ceiling details. */
+  elevation?: number
   style?: Record<string, string | number | boolean>
   setId?: Id
   templateId?: string
@@ -89,6 +92,14 @@ export interface SceneMetadata {
   updatedAt?: string
   style?: string
   source?: 'manual' | 'agent' | 'template' | 'import'
+  /** Saved review pose for the editor and MCP renderer. */
+  camera?: {
+    theta: number
+    phi: number
+    radius: number
+    target: [number, number, number]
+    name?: string
+  }
 }
 
 export interface RoomScene {
@@ -145,7 +156,7 @@ export interface ValidationReport {
   brickCount: number
   elementCount: number
   estimatedParts: Record<string, number>
-  supportEdges: Array<{ brickId: Id; supportedBy: Id | 'floor' | 'wall' }>
+  supportEdges: Array<{ brickId: Id; supportedBy: Id | 'floor' | 'wall' | 'ceiling' }>
 }
 
 export interface RenderOptions {
@@ -153,6 +164,11 @@ export interface RenderOptions {
   height?: number
   camera?: 'isometric' | 'top' | 'front'
   fit?: 'room' | 'content'
+  /** Optional orbit overrides in radians and studs for photo-angle review. */
+  theta?: number
+  phi?: number
+  radius?: number
+  target?: [number, number, number]
 }
 
 export interface ToolResult {

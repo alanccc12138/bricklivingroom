@@ -29,7 +29,7 @@ const cases: PhotoSetCase[] = [
     extras: [
       { kind: 'book', x: 2, z: -1, name: 'Coffee-table book', color: '#513123' },
       { kind: 'photo-frame', x: -5, z: -11, name: 'Family photo', color: '#513123' },
-      { kind: 'floor-lamp', x: -13, z: 4, name: 'Corner floor lamp', color: '#513123' },
+      { kind: 'floor-lamp', x: -13, z: 8, name: 'Corner floor lamp', color: '#513123' },
       { kind: 'ottoman', x: 5, z: 5, name: 'Blue ottoman', color: '#7796a8' },
     ],
   },
@@ -62,6 +62,22 @@ const cases: PhotoSetCase[] = [
       { kind: 'book', x: 2, z: -1, name: 'Holiday story book', color: '#4e7294' },
       { kind: 'media-console', x: 10, z: -6, name: 'Holiday media console', color: '#2d1b15' },
     ],
+  },
+  {
+    id: 'living-room-d',
+    name: 'Designer lounge with piano',
+    templateId: 'designer-lounge',
+    description: 'Four-view fixture for an L-shaped sectional, recliner, console table and upright piano.',
+    views: [{ camera: 'isometric' }, { camera: 'top' }, { camera: 'front' }, { camera: 'isometric', fit: 'content' }],
+    extras: [],
+  },
+  {
+    id: 'living-room-e',
+    name: 'Eclectic salon with specialty furniture',
+    templateId: 'eclectic-salon',
+    description: 'Four-view fixture covering a chaise, round pouf, nesting tables, bar cart, built-in media wall, piano stool and fireplace bench.',
+    views: [{ camera: 'isometric' }, { camera: 'top' }, { camera: 'front' }, { camera: 'isometric', fit: 'content' }],
+    extras: [],
   },
   {
     id: 'living-room-reference',

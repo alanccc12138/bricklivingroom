@@ -31,7 +31,7 @@ The core owns the following decisions.
 - Stable IDs for bricks, elements, sets and template instances
 - Room boundaries and wall mounts
 - Hard volume collisions
-- Floor, wall and lower-brick support relationships
+- Deterministic static support solving for floor, wall, ceiling, host surfaces and rigid element assemblies
 - Intentional rug and mounted-decoration overlap
 - WebGL PNG rendering shared by the editor and MCP
 - Undoable scene changes
@@ -58,9 +58,13 @@ The editor supports the operations needed for a normal build.
 
 - Start from a blank room or a complete room template
 - Choose elements from the palette
-- Place an element with X, Z and quarter-turn rotation
+- Place an element with X, Z, Y elevation and quarter-turn rotation
+- Set room dimensions before composing
+- Snap selected architecture and wall details to a named wall
 - Select an element and nudge, rotate, duplicate or remove it
+- Moving or duplicating a host element preserves its attached child hierarchy
 - Switch between isometric, top and front views
+- Save the current orbit as a reusable camera pose in the scene metadata
 - Inspect the current validation status
 - Undo changes
 - Download the canonical scene JSON
@@ -69,7 +73,7 @@ The browser canvas uses a Three.js renderer so the room reads as a LEGO-style mo
 
 ## Original part library
 
-The built-in parts are authored in `src/catalog.ts` under the `bricklivingroom-original` library. Dimensions are expressed in studs and every 3D shape is generated procedurally by the renderer. The library includes bricks, rounded furniture bricks, plates, tiles, window frames and sills, door panels and frames, table legs, panels, cylinders, wedges, slopes, arches, cones, leaves and lamp shades. It does not depend on downloaded LEGO or LDraw meshes, brand artwork, or third-party geometry files. The catalog and source code are covered by this repository's MIT license.
+The built-in parts are authored in `src/catalog.ts` under the `bricklivingroom-original` library. Dimensions are expressed in studs and every 3D shape is generated procedurally by the renderer. The library includes bricks, rounded furniture bricks, sectional and chaise cushions, recliner backs and footrests, round pouf cushions, nesting-table tops and legs, bar-cart shelves and wheels, built-in media-wall panels, fireplace-bench cushions, upright-piano bodies and keyboards, piano-stool seats, continuous upholstered back rolls, loose sofa pillows and front aprons, upholstery rolls and piping, turned furniture legs and spindles, carved rails and crests, cabinet glass and shelves, fireplace pilasters and mantels, photo and mirror panels, chandelier parts, cylinders, capsules, wedges, slopes, arches, cones, leaves and lamp shades. It does not depend on downloaded LEGO or LDraw meshes, brand artwork, or third-party geometry files. The catalog and source code are covered by this repository's MIT license.
 
 MCP `list_parts` returns the library id, version, geometry mode and matching part definitions so an Agent can choose a part without guessing at external asset names.
 
@@ -88,8 +92,20 @@ The first templates are deliberately complete starting points.
 - `modern-family`
 - `victorian-reading-room`
 - `christmas-gathering`
+- `designer-lounge`
+- `eclectic-salon`
 
 Templates include room dimensions, palette, furniture placement, architecture, sets and decorations. They are starting layouts rather than immutable output. A user or Agent can move, remove, recolour and add details after applying one.
+
+`designer-lounge` is the special-furniture reference layout. It includes an
+L-shaped sectional, recliner, upright piano, console table, display cabinet and
+layered coffee-zone styling so a photo-driven Agent has recognizable silhouettes
+available before it starts fine placement.
+
+`eclectic-salon` is the complex-photo layout. It adds a chaise lounge, round
+pouf, nesting tables, bar cart, built-in media wall, fireplace bench, window
+seat and piano stool. Every specialty piece is a normal editable element with
+collision and support checks rather than a baked decoration.
 
 ## MCP and AgentFirst usage
 
@@ -110,22 +126,34 @@ The MCP surface is intentionally high level first.
 | Tool | Use |
 | --- | --- |
 | `get_room` | Read the room summary, element hierarchy and validation |
+| `configure_room` | Set room dimensions, wall visibility and palette |
 | `list_elements` | Read reusable element templates and current elements |
 | `list_room_templates` | Read complete room presets |
 | `apply_room_template` | Apply a coherent starting layout |
 | `list_parts` | Search primitive parts for detail work |
 | `place_element` | Add one complete element |
 | `place_element_set` | Add a seating group or decoration group as one change |
+| `create_custom_element` | Compose a named editable element from procedural parts |
 | `move_element` | Move or rotate an element |
 | `nudge_element` | Make a small composition adjustment |
+| `populate_surface` | Place a controlled editable group of props on a table, shelf or mantel |
+| `snap_element_to_surface` | Move an existing element onto a real host surface and compute its elevation |
+| `transform_set` | Move or rotate a seating or decoration set as one composition change |
+| `snap_element_to_wall` | Anchor an element to a named wall |
 | `duplicate_element` | Repeat a chair, lamp or decoration |
 | `repair_element` | Search nearby positions after a hard collision |
 | `inspect_element` | Read one element's bounds and bricks |
+| `inspect_surfaces` | List exact horizontal support planes on a host element |
 | `remove_element` | Remove an element and its bricks |
 | `move_brick` | Make a deliberate brick-level edit |
 | `paint_bricks` | Recolour selected bricks |
+| `paint_element` | Recolour an entire element using a palette name or color value |
 | `inspect_collisions` | Run boundary, overlap, support and reference checks |
-| `render_room` | Return a PNG captured from the editor's WebGL renderer for visual review |
+| `inspect_support` | Explain each brick's static support path and list floating bricks |
+| `inspect_spatial_quality` | Review soft composition warnings such as wall distance, walking clearance, entry corridors and free floor area |
+| `set_camera_pose` | Save a reusable photo-review camera in scene metadata |
+| `frame_elements` | Derive a camera target and distance from selected element bounds |
+| `render_room` | Return a PNG captured from the editor's WebGL renderer for visual review, with optional orbit overrides for photo-angle review |
 | `undo` | Revert the last accepted scene change |
 | `save_scene` | Return canonical scene JSON |
 
@@ -154,11 +182,25 @@ A hard error blocks a scene change.
 - A brick references a missing element
 - A set references a missing element
 - An explicit support brick is missing
+- A brick has no physical support path
 
 Warnings remain visible and do not block editing.
 
-- A brick has no floor, wall or lower-brick support
 - A wall-mounted brick is not close to a declared room wall
+- A built-in wall element has been placed before it is snapped to a named wall
+
+Built-in wall elements can be staged in the room before `snap_element_to_wall`
+is called. Their temporary unsupported state is reported as a warning. A
+custom wall brick with no geometric wall contact remains a hard error, as does
+every floating floor, ceiling or free custom brick.
+
+The core uses a static construction solver. It is not a time-stepped rigid-body
+simulation. Every brick must touch the floor, a declared wall, the ceiling, a
+parent surface, an explicit support brick, or a supported brick in the same
+editable assembly. The `mount` field records intent and cannot make a brick
+valid when its geometry is actually floating. This keeps editor and MCP changes
+from creating unsupported pieces while keeping the deterministic brick model
+simple enough for an Agent to reason about.
 
 Rugs can overlap furniture footprints because they sit under the room composition. Mounted decorations can overlap their host element when the decoration is a surface or wall object. Other overlaps stay hard errors. The report includes support edges so a host application can explain why an element is stable or floating.
 
@@ -174,15 +216,26 @@ The demo creates a complex room with seating, architecture, books, plants and Ch
 
 ## Photo-set reconstruction fixtures
 
-Generate three deterministic review cases with one, three and five reference views.
+Generate deterministic review cases with one, two, three, four and five reference views.
 
 ```bash
 npm run photo-fixtures
 ```
 
-The command writes `out/photo-sets/` with the three broad style cases and a fixture-only `living-room-reference` case. Each case contains the reference PNGs, MCP reconstruction PNGs, both scene documents, a manifest and a report. The fixture agent talks to the MCP server through an in-memory transport and follows the same tool sequence a host Agent uses. The reference case keeps two sofas, an oval coffee table, a wall shelf and a floor book visible so renderer changes can be reviewed against the attached sparse-room composition. It is a renderer test fixture and is not exposed as a user room template.
+The command writes `out/photo-sets/` with the built-in style cases, the specialty-furniture case and a fixture-only `living-room-reference` case. Each case contains the reference PNGs, MCP reconstruction PNGs, both scene documents, a manifest and a report. The fixture agent talks to the MCP server through an in-memory transport and follows the same tool sequence a host Agent uses. The reference case keeps two sofas, an oval coffee table, a wall shelf and a floor book visible so renderer changes can be reviewed against the attached sparse-room composition. It is a renderer test fixture and is not exposed as a user room template.
 
 The report includes a deterministic structural score based on element coverage, collision status and brick detail. These fixtures are a repeatable engineering gate for an 80-point target. Visual review remains the final acceptance step because the score does not replace a human comparison with real photographs.
+
+Surface details use the `y` elevation in `place_element` together with `parentElementId`. `populate_surface` places a named group of relative children on the actual overlapping host surface and preserves those parent links. An optional `supportBrickId` targets a specific shelf or mantel level. `snap_element_to_surface` can rehost an existing element and calculate its elevation. `transform_set` moves or rotates an existing furniture or decoration group in one undoable change. This lets a vase, tablecloth, tea service or throw sit on a host surface while remaining an independent editable element. `create_custom_element` accepts local procedural part offsets, colours, quarter-turn rotations and mount types, so an Agent can add a unique mantel plate or trim piece without leaving the canonical scene model.
+
+Furniture and rug templates accept a small style palette. `pattern`, `accent` and `motif` render as deterministic procedural textile or rug textures in the WebGL renderer, so an editable scene can carry visual variation without shipping image assets.
+
+Color inputs accept both hex/CSS values and built-in palette names such as
+`cream`, `dark brown`, `tan`, `glass blue` and `charcoal`. The core normalizes
+palette names when a scene is written, and the renderer applies the same
+normalization to textile and wood texture accents.
+
+The renderer also recognises `woodGrain` and `woodHighlight` style values for dark furniture assemblies. A saved camera pose is used by the editor and MCP renders when no one-off orbit override is supplied. This makes repeated photo-angle review stable while keeping the scene fully editable.
 
 The test suite covers scene editing, collision rejection, intentional decorative overlap, room templates, PNG output, browser editor output, MCP rendering and the bounded Agent loop.
 

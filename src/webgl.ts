@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { getPart } from './catalog.js'
+import { getPart, resolveColor } from './catalog.js'
 import { brickBounds } from './collision.js'
 import type { RoomScene } from './types.js'
 
@@ -17,9 +17,15 @@ export class LivingRoomWebgl {
   private readonly target = new THREE.Vector3(0, 3, 0)
   private readonly orbit = { radius: 52, theta: Math.PI * 0.28, phi: Math.PI * 0.34 }
   private readonly elementGroups = new Map<string, THREE.Group>()
+  private readonly patternTextures = new Map<string, THREE.CanvasTexture>()
   private readonly showStuds = true
   private selectedId: string | null = null
+  private currentScene: RoomScene | null = null
   private dragging = false
+  private draggingElementId: string | null = null
+  private dragMoved = false
+  private suppressClick = false
+  private dragOffset: [number, number] = [0, 0]
   private lastPointer = { x: 0, y: 0 }
 
   constructor(canvas: HTMLCanvasElement) {
@@ -59,11 +65,40 @@ export class LivingRoomWebgl {
 
   private bindInput() {
     this.canvas.addEventListener('pointerdown', (event) => {
-      this.dragging = true
+      const id = this.pickElementId(event)
       this.lastPointer = { x: event.clientX, y: event.clientY }
+      this.dragMoved = false
+      this.suppressClick = false
+      if (id && this.currentScene) {
+        this.selectedId = id
+        this.refreshSelection()
+        window.dispatchEvent(new CustomEvent('bricklivingroom-select', { detail: { elementId: id } }))
+        const point = this.floorPoint(event)
+        const element = this.currentScene.elements.find((candidate) => candidate.id === id)
+        if (point && element) {
+          this.draggingElementId = id
+          this.dragOffset = [element.position[0] - point.x, element.position[1] - point.z]
+          this.canvas.setPointerCapture(event.pointerId)
+          return
+        }
+      }
+      this.dragging = true
       this.canvas.setPointerCapture(event.pointerId)
     })
     this.canvas.addEventListener('pointermove', (event) => {
+      if (this.draggingElementId && this.currentScene) {
+        const point = this.floorPoint(event)
+        const element = this.currentScene.elements.find((candidate) => candidate.id === this.draggingElementId)
+        const group = this.elementGroups.get(this.draggingElementId)
+        if (point && element && group) {
+          const x = point.x + this.dragOffset[0]
+          const z = point.z + this.dragOffset[1]
+          group.position.set(x - element.position[0], 0, z - element.position[1])
+          this.dragMoved = true
+          this.suppressClick = true
+        }
+        return
+      }
       if (!this.dragging) return
       const dx = event.clientX - this.lastPointer.x
       const dy = event.clientY - this.lastPointer.y
@@ -73,8 +108,20 @@ export class LivingRoomWebgl {
       this.updateCamera()
     })
     this.canvas.addEventListener('pointerup', (event) => {
+      if (this.draggingElementId && this.currentScene) {
+        const id = this.draggingElementId
+        const element = this.currentScene.elements.find((candidate) => candidate.id === id)
+        const group = this.elementGroups.get(id)
+        if (element && group && this.dragMoved) {
+          const x = element.position[0] + group.position.x
+          const z = element.position[1] + group.position.z
+          group.position.set(0, 0, 0)
+          window.dispatchEvent(new CustomEvent('bricklivingroom-drag', { detail: { elementId: id, x, z } }))
+        }
+        this.draggingElementId = null
+      }
       this.dragging = false
-      this.canvas.releasePointerCapture(event.pointerId)
+      if (this.canvas.hasPointerCapture(event.pointerId)) this.canvas.releasePointerCapture(event.pointerId)
     })
     this.canvas.addEventListener('wheel', (event) => {
       event.preventDefault()
@@ -84,7 +131,26 @@ export class LivingRoomWebgl {
     this.canvas.addEventListener('click', (event) => this.selectAt(event))
   }
 
+  private pickElementId(event: MouseEvent) {
+    const rect = this.canvas.getBoundingClientRect()
+    this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+    this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+    this.raycaster.setFromCamera(this.pointer, this.camera)
+    return this.raycaster.intersectObjects(this.root.children, true).find((item) => item.object.userData.elementId)?.object.userData.elementId as string | undefined
+  }
+
+  private floorPoint(event: MouseEvent) {
+    const rect = this.canvas.getBoundingClientRect()
+    this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+    this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+    this.raycaster.setFromCamera(this.pointer, this.camera)
+    const point = new THREE.Vector3()
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
+    return this.raycaster.ray.intersectPlane(plane, point)
+  }
+
   private selectAt(event: MouseEvent) {
+    if (this.suppressClick) { this.suppressClick = false; return }
     const rect = this.canvas.getBoundingClientRect()
     this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
     this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
@@ -138,19 +204,156 @@ export class LivingRoomWebgl {
     this.elementGroups.clear()
   }
 
-  private material(color: string, roughness = 0.36) {
-    return new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(color), roughness, metalness: 0.02,
+  private patternTexture(base: string, accent: string, motif: string, kind: string) {
+    const key = [base, accent, motif, kind].join('|')
+    const cached = this.patternTextures.get(key)
+    if (cached) return cached
+    const canvas = document.createElement('canvas')
+    canvas.width = 96
+    canvas.height = 96
+    const context = canvas.getContext('2d')!
+    context.fillStyle = base
+    context.fillRect(0, 0, 96, 96)
+    context.globalAlpha = 0.82
+    if (kind === 'rug') {
+      context.strokeStyle = accent
+      context.lineWidth = 5
+      context.strokeRect(4, 4, 88, 88)
+      context.lineWidth = 2
+      context.strokeRect(12, 12, 72, 72)
+      context.fillStyle = motif
+      for (const [x, y] of [[24, 24], [72, 24], [24, 72], [72, 72], [48, 48]]) {
+        context.beginPath()
+        context.arc(x, y, x === 48 && y === 48 ? 13 : 8, 0, Math.PI * 2)
+        context.fill()
+        context.strokeStyle = accent
+        context.beginPath()
+        context.arc(x, y, x === 48 && y === 48 ? 18 : 12, 0, Math.PI * 2)
+        context.stroke()
+      }
+      context.strokeStyle = motif
+      context.lineWidth = 2
+      for (let i = 0; i < 6; i++) {
+        context.beginPath()
+        context.moveTo(16 + i * 14, 40)
+        context.quadraticCurveTo(23 + i * 14, 30, 30 + i * 14, 40)
+        context.stroke()
+      }
+      context.globalAlpha = 0.65
+      context.fillStyle = accent
+      for (const [x, y] of [[16, 16], [48, 16], [80, 16], [16, 80], [48, 80], [80, 80], [16, 48], [80, 48]]) {
+        for (let petal = 0; petal < 4; petal++) {
+          const angle = petal * Math.PI / 2
+          context.save()
+          context.translate(x + Math.cos(angle) * 5, y + Math.sin(angle) * 5)
+          context.rotate(angle)
+          context.beginPath()
+          context.ellipse(0, 0, 2.5, 5, 0, 0, Math.PI * 2)
+          context.fill()
+          context.restore()
+        }
+      }
+    } else if (kind === 'wallpaper') {
+      context.globalAlpha = 0.25
+      context.strokeStyle = accent
+      context.lineWidth = 2
+      for (let x = 6; x < 96; x += 16) {
+        context.beginPath()
+        context.moveTo(x, 0)
+        context.lineTo(x, 96)
+        context.stroke()
+      }
+      context.globalAlpha = 0.16
+      context.fillStyle = motif
+      for (let x = 8; x < 96; x += 16) for (let y = 8; y < 96; y += 20) {
+        context.beginPath()
+        context.arc(x, y, 2, 0, Math.PI * 2)
+        context.fill()
+      }
+    } else if (kind === 'wood') {
+      context.globalAlpha = 0.38
+      context.strokeStyle = accent
+      context.lineWidth = 3
+      for (let x = -12; x < 110; x += 18) {
+        context.beginPath()
+        context.moveTo(x, 0)
+        context.bezierCurveTo(x + 8, 24, x - 8, 48, x + 3, 96)
+        context.stroke()
+      }
+      context.globalAlpha = 0.24
+      context.strokeStyle = motif
+      context.lineWidth = 1
+      for (let y = 12; y < 96; y += 18) {
+        context.beginPath()
+        context.moveTo(0, y)
+        context.quadraticCurveTo(48, y - 5, 96, y + 2)
+        context.stroke()
+      }
+    } else {
+      context.strokeStyle = accent
+      context.lineWidth = 3
+      for (let y = 12; y < 96; y += 24) {
+        context.beginPath()
+        context.moveTo(0, y)
+        context.quadraticCurveTo(24, y - 10, 48, y)
+        context.quadraticCurveTo(72, y + 10, 96, y)
+        context.stroke()
+      }
+      context.fillStyle = motif
+      for (const [x, y] of [[18, 18], [68, 34], [34, 70], [80, 82]]) {
+        context.beginPath()
+        context.arc(x, y, 4, 0, Math.PI * 2)
+        context.fill()
+      }
+      context.globalAlpha = 0.48
+      context.strokeStyle = accent
+      context.lineWidth = 1.5
+      for (const [x, y] of [[18, 18], [68, 34], [34, 70], [80, 82]]) {
+        for (let petal = 0; petal < 5; petal++) {
+          const angle = petal * Math.PI * 2 / 5
+          context.save()
+          context.translate(x + Math.cos(angle) * 5, y + Math.sin(angle) * 5)
+          context.rotate(angle)
+          context.beginPath()
+          context.ellipse(0, 0, 2, 4, 0, 0, Math.PI * 2)
+          context.stroke()
+          context.restore()
+        }
+      }
+    }
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.wrapS = THREE.RepeatWrapping
+    texture.wrapT = THREE.RepeatWrapping
+    texture.repeat.set(1.4, 1.4)
+    this.patternTextures.set(key, texture)
+    return texture
+  }
+
+  private material(color: string, roughness = 0.36, pattern?: { accent?: string; motif?: string; kind?: string }, options?: { metalness?: number; transmission?: number; opacity?: number }) {
+    const material = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(resolveColor(color)), roughness, metalness: options?.metalness ?? 0.02,
       clearcoat: 0.28, clearcoatRoughness: 0.24,
     })
+    if (options?.transmission !== undefined) {
+      material.transmission = options.transmission
+      material.opacity = options.opacity ?? 0.72
+      material.transparent = material.opacity < 1
+      material.depthWrite = false
+    }
+    if (pattern?.accent || pattern?.motif) material.map = this.patternTexture(resolveColor(color), resolveColor(pattern.accent, resolveColor(color)), resolveColor(pattern.motif, resolveColor(color)), pattern.kind || 'textile')
+    return material
   }
 
   private wallMaterial(color: string) {
-    return new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(color), roughness: 0.58, metalness: 0,
+    const material = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(resolveColor(color)), roughness: 0.58, metalness: 0,
       clearcoat: 0.08, clearcoatRoughness: 0.45,
       depthWrite: true,
     })
+    material.map = this.patternTexture(color, '#d5c8b7', '#f4eee3', 'wallpaper')
+    material.map.repeat.set(1.1, 2.2)
+    return material
   }
 
   private wedgeGeometry(width: number, height: number, depth: number) {
@@ -208,6 +411,43 @@ export class LivingRoomWebgl {
     if (part.shape === 'shade') return new THREE.CylinderGeometry(Math.min(width, depth) * 0.5, Math.min(width, depth) * 0.22, height, 24, 1, false)
     if (part.shape === 'arch') return this.archGeometry(width, height, depth)
     if (part.shape === 'cone') return new THREE.ConeGeometry(Math.min(width, depth) * 0.48, height, 20)
+    if (part.shape === 'capsule') {
+      const radius = Math.max(0.08, Math.min(width, depth) * 0.43)
+      const length = Math.max(0.08, height - radius * 2)
+      const geometry = new THREE.CapsuleGeometry(radius, length, 8, 18)
+      geometry.scale(width / (radius * 2), 1, depth / (radius * 2))
+      return geometry
+    }
+    if (part.shape === 'pillow') {
+      const radius = Math.max(0.12, Math.min(width, height, depth) * 0.28)
+      return new RoundedBoxGeometry(width, height, depth, 5, radius)
+    }
+    if (part.shape === 'spindle') {
+      const radius = Math.max(0.08, Math.min(width, depth) * 0.45)
+      const points = [
+        new THREE.Vector2(radius * 0.55, -height / 2),
+        new THREE.Vector2(radius * 0.9, -height * 0.36),
+        new THREE.Vector2(radius * 0.52, -height * 0.16),
+        new THREE.Vector2(radius, 0),
+        new THREE.Vector2(radius * 0.52, height * 0.16),
+        new THREE.Vector2(radius * 0.9, height * 0.36),
+        new THREE.Vector2(radius * 0.55, height / 2),
+      ]
+      const geometry = new THREE.LatheGeometry(points, 20)
+      geometry.scale(width / (radius * 2), 1, depth / (radius * 2))
+      return geometry
+    }
+    if (part.shape === 'scroll') {
+      const radius = Math.max(0.12, Math.min(width, height) * 0.28)
+      const tube = Math.max(0.06, Math.min(width, height, depth) * 0.12)
+      const geometry = new THREE.TorusGeometry(radius, tube, 12, 24, Math.PI * 1.65)
+      geometry.scale(
+        Math.max(0.7, width / 1.2),
+        Math.max(0.55, Math.min(1.45, height / 2.2)),
+        Math.max(0.4, depth / 0.5),
+      )
+      return geometry
+    }
     const radius = Math.min(0.09, Math.min(...part.size) * 0.12)
     return new RoundedBoxGeometry(width, height, depth, 2, radius)
   }
@@ -337,12 +577,73 @@ export class LivingRoomWebgl {
       addBaseboard([room.width / 2 - 0.14, 0.28, 0], [0.18, 0.45, room.depth - 0.2])
       addWallSeams('right')
     }
+    // Keep the ceiling open for editing and photo review. The old opaque
+    // rails dominated the isometric render and looked like floating bars.
+    const ceilingTrim = this.material('#f3eee5', 0.72)
+    ceilingTrim.transparent = true
+    ceilingTrim.opacity = 0.22
+    ceilingTrim.depthWrite = false
+    for (let z = -room.depth / 2 + 2; z < room.depth / 2; z += 4) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(room.width - 0.35, 0.08, 0.18), ceilingTrim.clone())
+      rail.position.set(0, room.height - 0.18, z)
+      rail.castShadow = false
+      this.root.add(rail)
+    }
+  }
+
+  private addContactShadow(scene: RoomScene, element: RoomScene['elements'][number], group: THREE.Group) {
+    // A small baked contact patch makes floor furniture feel planted even when
+    // the scene is viewed with soft lighting or at a low camera angle.
+    if (element.kind === 'rug' || element.kind === 'curtain' || element.kind === 'window' || element.kind === 'door') return
+    const bricks = scene.bricks.filter((brick) => brick.elementId === element.id)
+    if (!bricks.length || Math.min(...bricks.map((brick) => brickBounds(brick).minY)) > 0.12) return
+    const boxes = bricks.map(brickBounds)
+    const minX = Math.min(...boxes.map((box) => box.minX))
+    const maxX = Math.max(...boxes.map((box) => box.maxX))
+    const minZ = Math.min(...boxes.map((box) => box.minZ))
+    const maxZ = Math.max(...boxes.map((box) => box.maxZ))
+    const width = Math.max(1.1, maxX - minX - 0.18)
+    const depth = Math.max(1.1, maxZ - minZ - 0.18)
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 40),
+      new THREE.MeshBasicMaterial({
+        color: '#24150e',
+        transparent: true,
+        opacity: element.role === 'furniture' ? 0.14 : 0.09,
+        depthWrite: false,
+        blending: THREE.MultiplyBlending,
+      }),
+    )
+    shadow.rotation.x = -Math.PI / 2
+    shadow.position.set((minX + maxX) / 2, 0.012, (minZ + maxZ) / 2)
+    shadow.scale.set(width / 2, depth / 2, 1)
+    shadow.renderOrder = 2
+    shadow.userData.elementId = element.id
+    group.add(shadow)
   }
 
   private addBrick(scene: RoomScene, brick: RoomScene['bricks'][number], group: THREE.Group) {
     const part = getPart(brick.partId)
-    const roughness = part.shape === 'oval' ? 0.68 : 0.36
-    const brickMaterial = this.material(brick.color, roughness)
+    const owner = scene.elements.find((element) => element.id === brick.elementId)
+    const style = owner?.style || {}
+    const mirror = part.id.includes('mirror')
+    const glass = part.id.includes('glass') || mirror
+    const textured = owner && (
+      (['sofa', 'sectional-sofa', 'chaise-lounge', 'armchair', 'recliner', 'round-pouf', 'fireplace-bench', 'window-seat', 'piano-stool', 'cushion', 'throw'].includes(owner.kind) && ['sofa_cushion_2x2', 'sofa_back_2x2', 'sofa_back_roll_8x1', 'armchair_back_roll_4x1', 'sofa_pillow_2x2', 'sofa_front_apron_8x1', 'armchair_front_apron_4x1', 'chaise_cushion_4x3', 'chaise_back_4x1', 'chaise_arm_1x4', 'chaise_bolster_3x1', 'recliner_back_3x2', 'recliner_footrest_2x3', 'pouf_cushion_3x3', 'bench_cushion_8x2', 'window_seat_cushion_8x3', 'window_seat_pillow_2x2', 'piano_stool_seat_3x2', 'rolled_arm_1x4', 'upholstery_roll_1x4', 'upholstery_piping_1x4', 'throw_blanket_4x3'].includes(brick.partId))
+      || (owner.kind === 'rug' && brick.partId.startsWith('tile_'))
+      || (owner.kind === 'tablecloth' && brick.partId.includes('tablecloth'))
+      || (owner.kind === 'curtain' && ['curtain_panel_2x6', 'curtain_valance_4x1'].includes(brick.partId))
+    )
+    const wood = owner && !glass && (
+      ['coffee-table', 'display-cabinet', 'fireplace', 'sideboard', 'bookcase', 'cabinet', 'piano', 'console-table', 'nesting-tables', 'bar-cart', 'built-in-media-wall', 'fireplace-bench', 'window-seat', 'piano-stool'].includes(owner.kind)
+      || ['sofa_arm_1x4', 'armrest_1x3', 'chaise_arm_1x4', 'carved_leg_1x1', 'carved_crest_4x1', 'carved_rail_8x1', 'furniture_arch_1x4', 'cabinet_post_1x1', 'cabinet_crown_scroll_8x1', 'fireplace_pilaster_1x8', 'fireplace_mantel_10x2', 'furniture_apron_6x1', 'table_pedestal_2x2', 'table_scroll_2x2', 'oval_table_top_8x4', 'console_top_8x2', 'console_apron_8x1', 'piano_body_8x4', 'piano_keyboard_6x1', 'piano_lid_8x2', 'nesting_table_top_4x3', 'nesting_table_top_3x2', 'nesting_table_top_2x2', 'nesting_table_leg_1x1', 'bar_cart_shelf_4x2', 'bar_cart_rail_4x1', 'bar_cart_post_1x1', 'bar_cart_wheel_1x1', 'media_wall_panel_12x8', 'media_wall_shelf_10x2', 'media_wall_trim_12x1', 'bench_arm_1x3', 'window_seat_base_8x3', 'window_seat_arm_1x3', 'piano_stool_post_1x1'].includes(brick.partId)
+    )
+    const metal = owner?.kind === 'chandelier' && (part.id.includes('chain') || part.id.includes('arm') || part.id.includes('canopy'))
+    const roughness = mirror ? 0.08 : glass ? 0.12 : metal ? 0.2 : part.shape === 'oval' ? 0.68 : textured ? 0.72 : 0.36
+    const brickMaterial = this.material(brick.color, roughness,
+      textured ? { accent: resolveColor(String(style.pattern || style.accent || '#c9a16d')), motif: resolveColor(String(style.motif || '#eadfce')), kind: owner?.kind === 'rug' ? 'rug' : 'textile' }
+        : wood ? { accent: resolveColor(String(style.woodGrain || '#9b6544')), motif: resolveColor(String(style.woodHighlight || '#d4a06b')), kind: 'wood' } : undefined,
+      mirror ? { metalness: 0.38, transmission: 0.05, opacity: 0.92 } : glass ? { metalness: 0.08, transmission: 0.22, opacity: 0.7 } : metal ? { metalness: 0.72 } : undefined)
     if (part.shape === 'oval') brickMaterial.clearcoat = 0.04
     const mesh = new THREE.Mesh(this.partGeometry(part), brickMaterial)
     mesh.position.set(...brick.position)
@@ -355,12 +656,14 @@ export class LivingRoomWebgl {
   }
 
   load(scene: RoomScene, fit: 'room' | 'content' = 'room') {
+    this.currentScene = scene
     this.clear()
     this.addRoom(scene)
     for (const element of scene.elements) {
       const group = new THREE.Group()
       group.name = element.name
       group.userData.elementId = element.id
+      this.addContactShadow(scene, element, group)
       for (const brick of scene.bricks.filter((candidate) => candidate.elementId === element.id)) this.addBrick(scene, brick, group)
       this.root.add(group)
       this.elementGroups.set(element.id, group)
@@ -406,6 +709,23 @@ export class LivingRoomWebgl {
     this.updateCamera()
   }
 
+  setView(options: { theta?: number; phi?: number; radius?: number; target?: [number, number, number] }) {
+    if (options.theta !== undefined) this.orbit.theta = options.theta
+    if (options.phi !== undefined) this.orbit.phi = Math.max(0.05, Math.min(Math.PI * 0.49, options.phi))
+    if (options.radius !== undefined) this.orbit.radius = Math.max(12, Math.min(120, options.radius))
+    if (options.target) this.target.set(...options.target)
+    this.updateCamera()
+  }
+
+  getView() {
+    return {
+      theta: this.orbit.theta,
+      phi: this.orbit.phi,
+      radius: this.orbit.radius,
+      target: [this.target.x, this.target.y, this.target.z] as [number, number, number],
+    }
+  }
+
   private animate = () => {
     requestAnimationFrame(this.animate)
     this.renderer.render(this.scene, this.camera)
@@ -426,6 +746,22 @@ async function start() {
     const data = await response.json() as SceneResponse
     app.load(data.scene, fit || 'room')
     if (camera) app.setCamera(camera)
+    const numberParam = (name: string) => {
+      const raw = query.get(name)
+      if (raw === null || raw.trim() === '') return undefined
+      const value = Number(raw)
+      return Number.isFinite(value) ? value : undefined
+    }
+    const targetParam = query.get('target')?.split(',').map(Number)
+    const savedCamera = data.scene.metadata.camera
+    app.setView({
+      theta: numberParam('theta') ?? (camera ? undefined : savedCamera?.theta),
+      phi: numberParam('phi') ?? (camera ? undefined : savedCamera?.phi),
+      radius: numberParam('radius') ?? (camera ? undefined : savedCamera?.radius),
+      target: targetParam && targetParam.length === 3 && targetParam.every(Number.isFinite)
+        ? targetParam as [number, number, number]
+        : (camera ? undefined : savedCamera?.target),
+    })
     window.dispatchEvent(new Event('bricklivingroom-webgl-ready'))
   }
   await load()

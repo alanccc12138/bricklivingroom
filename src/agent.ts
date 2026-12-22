@@ -46,7 +46,12 @@ export interface AgentRunResult {
   snapshots: AgentRoundSnapshot[]
 }
 
-const mutationTools = new Set(['place_element', 'move_element', 'remove_element', 'move_brick', 'paint_bricks', 'apply_room_template', 'repair_element', 'duplicate_element'])
+const mutationTools = new Set([
+  'place_element', 'place_element_set', 'create_custom_element', 'move_element', 'nudge_element',
+  'remove_element', 'move_brick', 'paint_bricks', 'apply_room_template', 'repair_element',
+  'duplicate_element', 'populate_surface', 'snap_element_to_surface', 'transform_set', 'paint_element',
+  'snap_element_to_wall', 'configure_room', 'set_camera_pose', 'frame_elements', 'undo',
+])
 
 export function buildAgentSystemPrompt() {
   return `You are the bricklivingroom design agent. Build a believable, detailed living room from the user's reference and constraints using MCP tools only.
@@ -57,9 +62,10 @@ Workflow:
 1. Call get_room and list_elements before changing anything.
 2. Establish room scale and a clear composition. Place large architecture and furniture first, then rugs, lighting, plants, table-top objects and seasonal details.
 3. Prefer place_element and element sets. Use move_element for composition and brick-level edits only for deliberate detail.
-4. After changes call inspect_collisions. Hard overlap, boundary and broken references must be fixed. Unsupported is a warning that needs attention when it represents a visible floating object.
-5. Use render_room in isometric and top views to compare the result with the reference. Check sight lines, circulation, wall contact, scale and missing objects.
-6. Do not declare completion until the room is coherent, collision-free and richly detailed. Keep the requested number of rounds in mind.`
+4. Inspect usable host planes with inspect_surfaces when needed. Put table-top and shelf details through populate_surface or snap_element_to_surface so their support and parent links remain explicit. Use snap_element_to_wall for windows, fireplaces, shelves and wall art.
+5. After changes call inspect_collisions, inspect_support and inspect_spatial_quality. Hard overlap, boundary and broken references must be fixed. Unsupported is a warning that needs attention when it represents a visible floating object.
+6. Use render_room in isometric and top views to compare the result with the reference. Use frame_elements or set_camera_pose when a closer photo angle is needed. Check sight lines, circulation, wall contact, scale and missing objects.
+7. Do not declare completion until the room is coherent, collision-free and richly detailed. Keep the requested number of rounds in mind.`
 }
 
 function stringify(value: unknown) {

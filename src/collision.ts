@@ -39,56 +39,161 @@ function makeIssue(code: CollisionIssue['code'], message: string, brickIds: Id[]
   return { code, message, brickIds, elementIds, severity, hint }
 }
 
-function nearWall(bounds: Bounds, scene: RoomScene) {
-  const tolerance = 4.5
-  // A room may leave one side open for the camera while elements still use
-  // that boundary as a visual wall. Geometry is therefore checked against all
-  // room edges. The declared wall list controls rendering, not whether a part
-  // can be placed near an edge.
-  return bounds.minX <= -scene.room.width / 2 + tolerance
-    || bounds.maxX >= scene.room.width / 2 - tolerance
-    || bounds.minZ <= -scene.room.depth / 2 + tolerance
-    || bounds.maxZ >= scene.room.depth / 2 - tolerance
+const FLOOR_CONTACT_EPSILON = 0.08
+const SUPPORT_CONTACT_EPSILON = 0.08
+// Wall-mounted parts may sit within one stud of the visible wall plane.
+// This covers the renderer's wall thickness and a small recessed trim gap,
+// while a larger offset still represents a floating object.
+const WALL_CONTACT_EPSILON = 1.0
+const CEILING_CONTACT_EPSILON = 0.35
+
+/**
+ * Return the distance from a brick to the closest declared room wall.
+ *
+ * The old implementation treated any brick within 4.5 studs of any room edge
+ * as wall-supported. That made an elevated part in the middle of the room look
+ * structurally valid. Wall support now requires a declared wall and a real
+ * geometric contact zone.
+ */
+function wallGap(bounds: Bounds, scene: RoomScene) {
+  const gaps: number[] = []
+  if (scene.room.walls.includes('left')) gaps.push(bounds.minX + scene.room.width / 2)
+  if (scene.room.walls.includes('right')) gaps.push(scene.room.width / 2 - bounds.maxX)
+  if (scene.room.walls.includes('back')) gaps.push(bounds.minZ + scene.room.depth / 2)
+  if (scene.room.walls.includes('front')) gaps.push(scene.room.depth / 2 - bounds.maxZ)
+  return gaps.length ? Math.min(...gaps) : Number.POSITIVE_INFINITY
 }
 
-function findSupport(brick: Brick, bounds: Bounds, all: Array<{ brick: Brick; bounds: Bounds }>, scene: RoomScene): Id | 'floor' | 'wall' | undefined {
-  if (brick.mount === 'floor' || bounds.minY <= 0.05) return 'floor'
-  if (brick.mount === 'wall' && nearWall(bounds, scene)) return 'wall'
-  if (brick.supportBrickId) {
-    const explicit = all.find((candidate) => candidate.brick.id === brick.supportBrickId)
-    if (explicit && explicit.bounds.maxY <= bounds.minY + 0.08 && horizontalOverlap(bounds, explicit.bounds, 0.01)) return explicit.brick.id
+function touchesWall(bounds: Bounds, scene: RoomScene) {
+  return wallGap(bounds, scene) <= WALL_CONTACT_EPSILON
+}
+
+function touchesFloor(bounds: Bounds) {
+  return bounds.minY <= FLOOR_CONTACT_EPSILON
+}
+
+function touchesCeiling(bounds: Bounds, scene: RoomScene) {
+  return bounds.maxY >= scene.room.height - CEILING_CONTACT_EPSILON
+}
+
+type Support = Id | 'floor' | 'wall' | 'ceiling'
+
+/**
+ * Resolve static support relationships with a small deterministic solver.
+ *
+ * This is intentionally a construction solver rather than a time-stepped
+ * rigid-body simulation. Each brick must have a support path. Built-in
+ * furniture may inherit support through a nearby recessed trim piece, while a
+ * standalone custom brick still has to touch the floor, a declared wall, the
+ * ceiling, or an explicit host.
+ */
+function resolveSupports(all: Array<{ brick: Brick; bounds: Bounds }>, scene: RoomScene, elements: Map<Id, LivingRoomElement>) {
+  const memo = new Map<Id, Support | undefined>()
+  const resolving = new Set<Id>()
+
+  const resolve = (item: { brick: Brick; bounds: Bounds }): Support | undefined => {
+    const cached = memo.get(item.brick.id)
+    if (cached !== undefined || memo.has(item.brick.id)) return cached
+    if (resolving.has(item.brick.id)) return undefined
+    resolving.add(item.brick.id)
+
+    const { brick, bounds } = item
+    const owner = brickElementId(brick)
+    const sameElement = owner ? all.filter((candidate) => candidate.brick.id !== brick.id && brickElementId(candidate.brick) === owner) : []
+    let support: Support | undefined
+
+    // Explicit room contacts are geometric. The mount label is intent, not a
+    // licence to ignore the actual y position.
+    if (touchesFloor(bounds)) support = 'floor'
+    else if (brick.mount === 'wall' && touchesWall(bounds, scene)) support = 'wall'
+    else if (brick.mount === 'ceiling' && touchesCeiling(bounds, scene)) support = 'ceiling'
+
+    // An explicit support edge is valid only when the target is physically
+    // below and horizontally overlaps the supported brick.
+    if (!support && brick.supportBrickId) {
+      const explicit = all.find((candidate) => candidate.brick.id === brick.supportBrickId)
+      if (explicit && explicit.bounds.maxY <= bounds.minY + SUPPORT_CONTACT_EPSILON && horizontalOverlap(bounds, explicit.bounds, 0.01) && resolve(explicit)) {
+        support = explicit.brick.id
+      }
+    }
+
+    // A surface child needs a real contact with its declared parent element.
+    if (!support && owner) {
+      const element = elements.get(owner)
+      if (element?.parentElementId && (brick.mount === 'surface' || brick.mount === 'wall' || brick.mount === 'free')) {
+        // A host element can expose several surfaces. A cabinet shelf or a
+        // sofa seat is a valid parent even when it is below the host's global
+        // top crown, so match against the actual parent brick at this height.
+        const parentBricks = all.filter((candidate) => brickElementId(candidate.brick) === element.parentElementId)
+        const parent = parentBricks.find((candidate) => candidate.bounds.maxY <= bounds.minY + SUPPORT_CONTACT_EPSILON
+          && candidate.bounds.maxY >= bounds.minY - SUPPORT_CONTACT_EPSILON
+          && horizontalOverlap(bounds, candidate.bounds, 0.01)
+          && Boolean(resolve(candidate)))
+        if (parent) support = parent.brick.id
+      }
+    }
+
+    // Prefer an actual lower or side contact within the assembly. This keeps
+    // ordinary brick stacks physically explainable in the report.
+    if (!support) {
+      const lower = sameElement.find((candidate) => candidate.bounds.maxY <= bounds.minY + SUPPORT_CONTACT_EPSILON && candidate.bounds.maxY >= bounds.minY - SUPPORT_CONTACT_EPSILON && horizontalOverlap(bounds, candidate.bounds, 0.01) && resolve(candidate))
+      if (lower) support = lower.brick.id
+    }
+    if (!support && brick.mount === 'surface') {
+      const embedded = sameElement.find((candidate) => candidate.bounds.maxY >= bounds.minY - SUPPORT_CONTACT_EPSILON && horizontalOverlap(bounds, candidate.bounds, 0.01) && resolve(candidate))
+      if (embedded) support = embedded.brick.id
+    }
+    if (!support) {
+      const side = sameElement.find((candidate) => {
+        const yTouch = bounds.minY < candidate.bounds.maxY - 0.01 && bounds.maxY > candidate.bounds.minY + 0.01
+        const xTouch = Math.abs(bounds.maxX - candidate.bounds.minX) <= SUPPORT_CONTACT_EPSILON || Math.abs(candidate.bounds.maxX - bounds.minX) <= SUPPORT_CONTACT_EPSILON
+        const zTouch = Math.abs(bounds.maxZ - candidate.bounds.minZ) <= SUPPORT_CONTACT_EPSILON || Math.abs(candidate.bounds.maxZ - bounds.minZ) <= SUPPORT_CONTACT_EPSILON
+        const xOverlap = bounds.minX < candidate.bounds.maxX - 0.01 && bounds.maxX > candidate.bounds.minX + 0.01
+        const zOverlap = bounds.minZ < candidate.bounds.maxZ - 0.01 && bounds.maxZ > candidate.bounds.minZ + 0.01
+        return yTouch && ((xTouch && zOverlap) || (zTouch && xOverlap)) && Boolean(resolve(candidate))
+      })
+      if (side) support = side.brick.id
+    }
+
+    // Surface elements without an explicit parent can still rest on a host
+    // whose top face exactly matches their bottom face. This is useful when a
+    // scene was imported from a hand-authored JSON document.
+    if (!support && brick.mount === 'surface') {
+      const cross = all.find((candidate) => candidate.brick.id !== brick.id && brickElementId(candidate.brick) !== owner && candidate.bounds.maxY <= bounds.minY + SUPPORT_CONTACT_EPSILON && candidate.bounds.maxY >= bounds.minY - SUPPORT_CONTACT_EPSILON && horizontalOverlap(bounds, candidate.bounds, 0.01) && resolve(candidate))
+      if (cross) support = cross.brick.id
+    }
+
+    // Procedural furniture templates may contain a trim piece recessed behind
+    // the visible shell. Let that piece inherit support only when it is close
+    // to a supported brick in the same assembly. Custom elements never use
+    // this relaxation, so an accidental floating custom brick is still a hard
+    // error.
+    if (!support && owner) {
+      const element = elements.get(owner)
+      if (element && element.kind !== 'custom') {
+        const near = sameElement.find((candidate) => {
+          if (!resolve(candidate)) return false
+          const dx = bounds.minX + (bounds.maxX - bounds.minX) / 2 - (candidate.bounds.minX + (candidate.bounds.maxX - candidate.bounds.minX) / 2)
+          const dz = bounds.minZ + (bounds.maxZ - bounds.minZ) / 2 - (candidate.bounds.minZ + (candidate.bounds.maxZ - candidate.bounds.minZ) / 2)
+          const verticalGap = Math.max(0, candidate.bounds.minY - bounds.maxY, bounds.minY - candidate.bounds.maxY)
+          return Math.hypot(dx, dz) <= 3 && verticalGap <= 2.5
+        })
+        if (near) support = near.brick.id
+      }
+    }
+
+    resolving.delete(item.brick.id)
+    memo.set(item.brick.id, support)
+    return support
   }
-  // A brick inside one element can be supported by any lower brick in that same element.
-  const owner = brickElementId(brick)
-  const sameElement = all.filter((candidate) => candidate.brick.id !== brick.id && brickElementId(candidate.brick) === owner)
-  if (brick.mount === 'surface') {
-    const embedded = sameElement.find((candidate) => candidate.bounds.maxY >= bounds.minY - 0.08 && horizontalOverlap(bounds, candidate.bounds))
-    if (embedded) return embedded.brick.id
-  }
-  const same = sameElement.find((candidate) => candidate.bounds.maxY <= bounds.minY + 0.08 && candidate.bounds.maxY >= bounds.minY - 0.08 && horizontalOverlap(bounds, candidate.bounds))
-  if (same) return same.brick.id
-  // Brick-built furniture often uses a horizontal slab or a side-attached
-  // decorative piece. Treat a touching same-height neighbour as a support edge
-  // so a table top can be supported through its connected structure.
-  const side = sameElement.find((candidate) => {
-    const yTouch = bounds.minY < candidate.bounds.maxY - 0.01 && bounds.maxY > candidate.bounds.minY + 0.01
-    const xTouch = Math.abs(bounds.maxX - candidate.bounds.minX) <= 0.08 || Math.abs(candidate.bounds.maxX - bounds.minX) <= 0.08
-    const zTouch = Math.abs(bounds.maxZ - candidate.bounds.minZ) <= 0.08 || Math.abs(candidate.bounds.maxZ - bounds.minZ) <= 0.08
-    const xOverlap = bounds.minX < candidate.bounds.maxX - 0.01 && bounds.maxX > candidate.bounds.minX + 0.01
-    const zOverlap = bounds.minZ < candidate.bounds.maxZ - 0.01 && bounds.maxZ > candidate.bounds.minZ + 0.01
-    return yTouch && ((xTouch && zOverlap) || (zTouch && xOverlap))
-  })
-  if (side) return side.brick.id
-  // Surface decorations may be supported by another element, for example a book on a table.
-  if (brick.mount === 'surface') {
-    const cross = all.find((candidate) => candidate.brick.id !== brick.id && brickElementId(candidate.brick) !== owner && candidate.bounds.maxY <= bounds.minY + 0.08 && candidate.bounds.maxY >= bounds.minY - 0.08 && horizontalOverlap(bounds, candidate.bounds))
-    if (cross) return cross.brick.id
-  }
-  return undefined
+
+  const supportByBrick = new Map<Id, Support | undefined>()
+  for (const item of all) supportByBrick.set(item.brick.id, resolve(item))
+  return supportByBrick
 }
 
 function isDecorative(element?: LivingRoomElement) {
-  return element && ['rug', 'book', 'vase', 'cushion', 'gifts', 'lamp', 'stocking', 'wreath', 'lights', 'photo-frame', 'clock', 'wall-art', 'curtain'].includes(element.kind)
+  return element && ['rug', 'book', 'vase', 'cushion', 'gifts', 'lamp', 'stocking', 'wreath', 'lights', 'photo-frame', 'clock', 'wall-art', 'curtain', 'tablecloth', 'top-hat', 'throw', 'tableware', 'urn', 'plate', 'figurine', 'tea-cup'].includes(element.kind)
 }
 
 function overlapIsIntentional(a: Brick, b: Brick, elements: Map<Id, LivingRoomElement>) {
@@ -99,13 +204,17 @@ function overlapIsIntentional(a: Brick, b: Brick, elements: Map<Id, LivingRoomEl
   const be = elements.get(bId)
   // Rugs occupy the floor layer and are expected to sit below furniture feet.
   if (ae?.kind === 'rug' || be?.kind === 'rug') return true
+  // A custom element may be deliberately attached to a host surface or wall.
+  // The parent reference keeps that intent explicit without making every
+  // custom object globally exempt from collision checks.
+  if ((ae?.parentElementId === bId || be?.parentElementId === aId) && (a.mount === 'surface' || a.mount === 'wall' || b.mount === 'surface' || b.mount === 'wall')) return true
   // A decorative element is allowed to touch or overlap its host only when its
   // bricks carry a surface/wall mount. Unattached decorations remain visible as warnings.
   if (isDecorative(ae) || isDecorative(be)) {
     const decorativeElement = isDecorative(ae) ? ae : be
-    // Surface and wall decorations are assembled from several small bricks. A
+    // Surface, ceiling and wall decorations are assembled from several small bricks. A
     // visible accent can be marked free while the element itself is attached.
-    return decorativeElement?.kind === 'vase' || decorativeElement?.kind === 'lamp' || decorativeElement?.kind === 'cushion' || decorativeElement?.kind === 'book' || decorativeElement?.kind === 'photo-frame' || decorativeElement?.kind === 'clock' || decorativeElement?.kind === 'wall-art' || decorativeElement?.kind === 'curtain' || decorativeElement?.kind === 'stocking' || decorativeElement?.kind === 'wreath' || decorativeElement?.kind === 'lights'
+    return decorativeElement?.kind === 'vase' || decorativeElement?.kind === 'lamp' || decorativeElement?.kind === 'cushion' || decorativeElement?.kind === 'book' || decorativeElement?.kind === 'photo-frame' || decorativeElement?.kind === 'clock' || decorativeElement?.kind === 'wall-art' || decorativeElement?.kind === 'curtain' || decorativeElement?.kind === 'stocking' || decorativeElement?.kind === 'wreath' || decorativeElement?.kind === 'lights' || decorativeElement?.kind === 'tablecloth' || decorativeElement?.kind === 'top-hat' || decorativeElement?.kind === 'throw' || decorativeElement?.kind === 'chandelier' || decorativeElement?.kind === 'tableware' || decorativeElement?.kind === 'urn' || decorativeElement?.kind === 'plate' || decorativeElement?.kind === 'figurine' || decorativeElement?.kind === 'tea-cup'
   }
   return false
 }
@@ -116,6 +225,7 @@ export function validateScene(scene: RoomScene): ValidationReport {
   const allIds = new Set<string>()
   const bricks = scene.bricks.map((brick) => ({ brick, bounds: brickBounds(brick) }))
   const supportEdges: ValidationReport['supportEdges'] = []
+  const supportByBrick = resolveSupports(bricks, scene, elements)
 
   for (const item of bricks) {
     const { brick, bounds } = item
@@ -127,12 +237,21 @@ export function validateScene(scene: RoomScene): ValidationReport {
     if (bounds.minX < -scene.room.width / 2 - margin || bounds.maxX > scene.room.width / 2 + margin || bounds.minZ < -scene.room.depth / 2 - margin || bounds.maxZ > scene.room.depth / 2 + margin || bounds.minY < -0.05 || bounds.maxY > scene.room.height + margin) {
       issues.push(makeIssue('out_of_bounds', 'Brick ' + brick.id + ' leaves the room boundary.', [brick.id], owner ? [owner] : []))
     }
-    if (brick.mount === 'wall' && !nearWall(bounds, scene)) {
+    const ownerHasWallAnchor = owner ? bricks.some((candidate) => brickElementId(candidate.brick) === owner && candidate.brick.mount === 'wall' && touchesWall(candidate.bounds, scene)) : false
+    if (brick.mount === 'wall' && !touchesWall(bounds, scene) && !ownerHasWallAnchor) {
       issues.push(makeIssue('wall_mount', 'Brick ' + brick.id + ' is marked wall-mounted but is not close to a room wall.', [brick.id], owner ? [owner] : [], 'warning', 'Move the element close to a wall or change the mount to surface/free.'))
     }
-    const support = findSupport(brick, bounds, bricks, scene)
+    const support = supportByBrick.get(brick.id)
     if (support) supportEdges.push({ brickId: brick.id, supportedBy: support })
-    else issues.push(makeIssue('unsupported', 'Brick ' + brick.id + ' has no floor, wall, or lower-brick support.', [brick.id], owner ? [owner] : [], 'warning', 'Move it onto a host surface or set an explicit supportBrickId.'))
+    else {
+      // Wall-mounted built-in elements can be inserted before the Agent or
+      // editor snaps them to a named wall. Keep that transitional state
+      // visible as a warning. Custom wall bricks remain hard errors, so the
+      // physical solver never silently accepts arbitrary floating geometry.
+      const ownerElement = owner ? elements.get(owner) : undefined
+      const severity = brick.mount === 'wall' && ownerElement?.kind !== 'custom' ? 'warning' : 'error'
+      issues.push(makeIssue('unsupported', 'Brick ' + brick.id + ' has no physical support path.', [brick.id], owner ? [owner] : [], severity, 'Place it on the floor, against a declared wall, under the ceiling, or on a parent surface.'))
+    }
     if (brick.supportBrickId && !bricks.some((candidate) => candidate.brick.id === brick.supportBrickId)) {
       issues.push(makeIssue('invalid_support', 'Brick ' + brick.id + ' references missing support brick ' + brick.supportBrickId + '.', [brick.id, brick.supportBrickId], owner ? [owner] : []))
     }
