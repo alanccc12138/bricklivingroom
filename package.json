@@ -1,6 +1,6 @@
 {
   "name": "bricklivingroom",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "An agent-first brick living room builder with a shared core, renderer, collision engine, and MCP tools.",
   "license": "MIT",
   "type": "module",
@@ -51,6 +51,14 @@
       "types": "./dist/src/editor.d.ts",
       "import": "./dist/src/editor.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./core": {
+      "types": "./dist/src/core.d.ts",
+      "import": "./dist/src/core.js"
+    },
+    "./mcp": {
+      "types": "./dist/src/mcp.d.ts",
+      "import": "./dist/src/mcp.js"
+    }
   }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 — 2026-12-22
+
+- Added a browser-safe core entry point for application integrations.
+
+
 ## 1.0.1 — 2026-12-22
 
 - Added package exports, declarations and Git dependency build support for application integration.
