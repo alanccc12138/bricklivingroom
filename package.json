@@ -59,6 +59,10 @@
     "./mcp": {
       "types": "./dist/src/mcp.d.ts",
       "import": "./dist/src/mcp.js"
+    },
+    "./browser": {
+      "types": "./dist/src/browser.d.ts",
+      "import": "./dist/src/browser.js"
     }
   }
 }
