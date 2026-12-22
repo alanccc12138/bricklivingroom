@@ -1,6 +1,6 @@
 {
   "name": "bricklivingroom",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "An agent-first brick living room builder with a shared core, renderer, collision engine, and MCP tools.",
   "license": "MIT",
   "type": "module",
@@ -14,7 +14,8 @@
     "photo-fixtures": "npm run build && node dist/examples/photo-sets.js",
     "mcp": "npm run build && node dist/src/mcp.js",
     "check": "tsc -p tsconfig.json --noEmit",
-    "editor": "npm run build && node dist/src/editor.js"
+    "editor": "npm run build && node dist/src/editor.js",
+    "prepare": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
@@ -26,5 +27,30 @@
     "@types/three": "^0.187.0",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "examples",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./webgl": {
+      "types": "./dist/src/webgl.d.ts",
+      "import": "./dist/webgl.js"
+    },
+    "./editor": {
+      "types": "./dist/src/editor.d.ts",
+      "import": "./dist/src/editor.js"
+    },
+    "./package.json": "./package.json"
   }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-22
+
+- Added package exports, declarations and Git dependency build support for application integration.
+
+
 ## 1.0.0 — 2026-12-22
 
 First release of the independent `bricklivingroom` repository.
